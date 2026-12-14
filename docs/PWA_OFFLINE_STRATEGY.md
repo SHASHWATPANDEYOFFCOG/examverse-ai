@@ -2,8 +2,10 @@
 
 Status: Milestone 0 draft · 14 December 2026 · Spec Part I2 · research `platform-and-data.md`
 Libraries: Serwist (`serwist` + `@serwist/turbopack`, MIT) for the service worker, `idb` (ISC, ADR-019) for IndexedDB.
-Risk R7: the Turbopack integration is new; M1 starts with a spike. Fallback: build the service worker as a separate
-esbuild entry with `serwist` core (no framework plugin).
+Risk R7 — **closed in M1** (ADR-031): `@serwist/turbopack` builds `src/sw/sw.ts` with esbuild at `next build` and
+serves it at `/serwist/sw.js` (scope `/`). E2E (`tests/e2e/specs/pwa.spec.ts`) proves install, the offline page, and that
+signed-in browsing leaves only hashed static assets and `/offline` in Cache Storage. The fallback (a separate esbuild
+entry with `serwist` core) is no longer needed.
 
 ## 1. Two modes, never mixed
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
+import { ServiceWorkerRegistration } from "@/components/service-worker";
 import { OfflineBanner, Preferences, SiteHeader } from "@/components/shell";
 import { getLocale, getMessages, getTheme } from "@/lib/i18n-server";
 
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Providers locale={locale}>
           <SiteHeader />
           <OfflineBanner />
+          <ServiceWorkerRegistration />
           <main id="main" className="flex-1" tabIndex={-1}>
             {children}
           </main>

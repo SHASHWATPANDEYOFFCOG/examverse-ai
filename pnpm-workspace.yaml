@@ -4,7 +4,11 @@ packages:
   - tests/e2e
 # Supply-chain hygiene: refuse versions published less than 2 days ago (minutes).
 minimumReleaseAge: 2880
-onlyBuiltDependencies: []
 # sharp bundles libvips (LGPL-3.0-or-later) and is only used by next/image optimisation, which is disabled.
 overrides:
   sharp: "-"
+# No dependency runs install scripts. Reviewed denials: these scripts only verify or fetch a native binary that pnpm
+# already installs as an optional platform package (checked 15 Dec 2026: both work without the scripts).
+allowBuilds:
+  "@swc/core": false
+  esbuild: false

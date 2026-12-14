@@ -243,3 +243,29 @@ development/test) lets many test accounts register from one IP.
 **Tests.** `tests/unit/test_telemetry.py` (spans and logs on routes carrying a token, an email, an IP and a user agent),
 `test_exception_logs_have_no_frame_locals_and_scrub_quoted_values`, `test_failed_refresh_keeps_the_csrf_cookie`.
 
+## ADR-031 Service worker: Serwist under Turbopack, static-only caching (closes risk R7)
+**Status:** Accepted (M1)
+**Context.** Next.js 16 builds with Turbopack; Serwist's `@serwist/next` plugin needs webpack. Serwist 9.6 ships
+`@serwist/turbopack`, which bundles the worker with esbuild inside a force-static route handler (docs read
+15 Dec 2026: serwist.pages.dev/docs/next/turbo).
+**Decision.**
+- `src/app/serwist/[path]/route.ts` builds `src/sw/sw.ts` at `next build` (41 precache entries, 1,297 KiB raw:
+  hashed JS, CSS and woff2 fonts plus `/offline`). No source map is published.
+- The worker caches only that precache. API requests, page navigations and RSC payloads are network-only, and
+  offline documents fall back to `/offline`.
+- Serwist's `defaultCache` is **not** used: it runtime-caches same-origin API responses, which PWA_OFFLINE_STRATEGY §2
+  forbids.
+- No `skipWaiting` or `clientsClaim`. A new version waits until every tab closes; the update prompt (never during
+  an attempt) comes with M7.
+- Registration is a 0.3 KB client component calling `navigator.serviceWorker.register`. `SerwistProvider` is not
+  used, because the shared bundle has 2.6 KB of headroom.
+- The CSP gains `worker-src 'self'` (with `'strict-dynamic'`, script-src alone would block the worker) and
+  `manifest-src 'self'`.
+- Logout's `Clear-Site-Data: "cache", "storage"` already removes the caches and unregisters the worker.
+**Known limits.**
+- The cached offline page keeps the language and theme in effect when the worker was installed.
+- There is no web app manifest or install prompt yet (M7, which needs icons).
+- The precache includes every route's chunks, admin pages included. Chunk names are hashed, so they cannot be
+  filtered by route; revisit the size in M7.
+**Tests.** `tests/e2e/specs/pwa.spec.ts`: both tests fail against a mutated worker (API cached, no fallback).
+

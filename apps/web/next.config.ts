@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 // The browser only ever talks to this origin; /api/v1 is proxied to the API so session cookies stay first-party
@@ -34,4 +35,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// withSerwist keeps esbuild out of the server bundle; it builds the service worker in src/app/serwist/[path]/route.ts.
+export default withSerwist(nextConfig);

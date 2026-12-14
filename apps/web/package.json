@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/sw/tsconfig.json",
     "test": "vitest run",
     "budget": "node scripts/bundle-budget.mjs"
   },
@@ -28,6 +28,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@serwist/turbopack": "9.6.0",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -37,10 +38,12 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.1",
     "jsdom": "31.2.0",
     "postcss": "8.5.35",
+    "serwist": "9.6.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

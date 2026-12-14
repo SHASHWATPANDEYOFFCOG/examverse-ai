@@ -27,6 +27,10 @@ const en = {
   "settings.theme.system": "Match device",
   "offline.banner": "You are offline. Showing what is already on screen; actions that need the network are paused.",
   "offline.chip": "Offline",
+  "offline.page.title": "You are offline",
+  "offline.page.lead": "This page needs a connection.",
+  "offline.page.body": "Pages you already have open keep working. Reconnect, then try again.",
+  "offline.page.retry": "Try the home page again",
   "home.title": "Prepare with questions you can trust",
   "home.lead":
     "ExamVerse is being built to publish only previous-year questions whose source and rights are verified, with every answer labelled by its origin.",
@@ -141,6 +145,10 @@ const hi: Messages = {
   "settings.theme.system": "डिवाइस के अनुसार",
   "offline.banner": "आप ऑफ़लाइन हैं। जो स्क्रीन पर है वही दिखाया जा रहा है; नेटवर्क वाली क्रियाएँ रुकी हुई हैं।",
   "offline.chip": "ऑफ़लाइन",
+  "offline.page.title": "आप ऑफ़लाइन हैं",
+  "offline.page.lead": "इस पेज के लिए इंटरनेट कनेक्शन चाहिए।",
+  "offline.page.body": "जो पेज पहले से खुले हैं, वे काम करते रहेंगे। फिर से कनेक्ट करें और दोबारा कोशिश करें।",
+  "offline.page.retry": "होम पेज फिर से खोलें",
   "home.title": "ऐसे प्रश्नों से तैयारी करें जिन पर भरोसा किया जा सके",
   "home.lead":
     "ExamVerse केवल वही पिछले वर्षों के प्रश्न प्रकाशित करेगा जिनका स्रोत और अधिकार सत्यापित हों, और हर उत्तर पर उसका स्रोत लिखा होगा।",

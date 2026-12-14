@@ -43,7 +43,8 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | recharts | 3.11.3 | MIT | PASS | Needs `react-is` peer |
 | katex | 0.19.1 | MIT | PASS | `trust: false`, MathML output |
 | motion | 15.0.2 | MIT | PASS | Confirmed current name of Framer Motion (same repo) |
-| serwist + **@serwist/turbopack** | 9.6.0 | MIT | PASS | `@serwist/next` is the webpack integration; Next 16 defaults to Turbopack. Turbopack integration not yet proven — spike in M1 (risk R7) |
+| serwist + **@serwist/turbopack** | 9.6.0 | MIT | PASS (rechecked 15 Dec 2026, npm + OSV: no advisories) | Installed in M1 (dev dependencies: the worker is built at `next build`). Turbopack integration **proven** by the M1 spike (ADR-031, risk R7 closed). Pulls @serwist/build, /window, /utils (MIT), @swc/core 1.16.13 (Apache-2.0), kolorist (MIT), semver (ISC), browserslist (MIT), idb (ISC) |
+| esbuild | 0.28.2 | MIT | PASS (checked 15 Dec 2026, OSV: none) | Peer of @serwist/turbopack; bundles the service worker at build time. Its install script is denied (`allowBuilds`, pnpm-workspace.yaml): the platform binary comes as an optional package, and it was verified to work without the script, as was @swc/core |
 | idb | 8.0.4 | ISC | PASS | Chosen over Dexie for a smaller bundle (ADR-019); Dexie 4.4.7 Apache-2.0 also PASS |
 | next-intl | 4.17.3 | MIT | PASS | en/hi |
 | openapi-typescript / openapi-fetch | 7.13.0 / 0.17.0 | MIT | PASS | Peer `typescript ^5` — verify with TS 6 in M1; fallback: `@hey-api/openapi-ts` (licence-check first) |
