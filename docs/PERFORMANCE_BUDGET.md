@@ -27,17 +27,24 @@ tool output when they exist.
 
 | Route group | Budget | Notes |
 | --- | --- | --- |
-| Shared framework + app shell | ≤ 110 KB | React 19, Next runtime, shell |
-| **Mock attempt page (total first load)** | **≤ 170 KB** | Shell + attempt UI + autosave queue + idb. KaTeX JS (size to be measured in M2) loaded only when the paper contains maths, and pre-rendered server-side to HTML+MathML where possible so the client does not need it for display. Recharts and Motion are **forbidden** on this route |
-| Public pages | ≤ 140 KB | Mostly server components |
-| Dashboard / analytics | ≤ 250 KB | Recharts lazy-loaded per chart |
+| Framework (Next root main files) | ≤ 135 KB | Measured 130.3 KB (Next 16.5.1, React 19.3.1), ADR-027 |
+| Framework + app shell | ≤ 175 KB | Measured 172.2 KB; shell = TanStack Query, API client, UI primitives, strings |
+| **Mock attempt page (total first load)** | **≤ 170 KB** | Own lean root layout (no TanStack Query, React Hook Form or Zod) + attempt UI + autosave queue + idb. KaTeX JS (size to be measured in M2) loaded only when the paper contains maths, and pre-rendered server-side to HTML+MathML where possible so the client does not need it for display. Recharts and Motion are **forbidden** on this route |
+| Public content pages | ≤ 180 KB | Home, privacy notice, verify email, not found |
+| Public pages with forms | ≤ 225 KB | Sign in, register, forgot/reset password (React Hook Form + Zod). Reduction planned (`zod/mini`, active-locale strings only) |
+| Dashboard / guardian / analytics | ≤ 250 KB | Recharts lazy-loaded per chart |
 | Admin | ≤ 350 KB | Desktop-first; still code-split per page |
+
+M0 estimated 110 KB for framework + shell and 140 KB for public pages; the first measurement showed the framework
+alone is 130 KB, so the budgets were re-baselined in ADR-027.
 
 CSS: ≤ 35 KB gzipped per route. Fonts: Inter variable (Latin subset) + Noto Sans Devanagari subset, `font-display: swap`,
 ≤ 2 preloaded files, ≤ 120 KB total.
 
-**Enforcement (M1):** a CI step parses `.next` build output (`next build` route sizes / `@next/bundle-analyzer`
-stats) and fails if a route exceeds its budget by more than 0 KB; raising a budget needs an ADR.
+**Enforcement (M1):** `pnpm --filter @examverse/web budget` (`apps/web/scripts/bundle-budget.mjs`) reads the
+Turbopack build output (`build-manifest.json` root files + each route's client-reference manifest), gzips each
+route's first-load chunks and fails if any route exceeds its budget by more than 0 KB; CI runs it after the build.
+Raising a budget needs an ADR.
 
 ## 4. API budgets (server time, load-test environment)
 

@@ -68,3 +68,44 @@ test("adults must accept the privacy notice; under-18s are not asked to", async 
   await page.getByLabel("Date of birth").fill(dobForAge(15));
   await expect(page.getByLabel(/I have read the privacy notice/)).toHaveCount(0);
 });
+
+test("a date of birth typed before the page finishes loading still shows the consent box", async ({ page }) => {
+  // Hold back the JavaScript so the user types into server-rendered HTML before React hydrates.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  // Blocked scripts also hold back DOMContentLoaded, so wait only for the server-rendered field itself.
+  await page.goto("/register", { waitUntil: "commit" });
+  const dob = page.getByLabel("Date of birth");
+  await dob.waitFor();
+  await dob.fill(dobForAge(30));
+  release();
+  await expect(page.getByLabel(/I have read the privacy notice/)).toBeVisible();
+});
+
+test("credentials typed before the page finishes loading are used when signing in", async ({ page, browser }) => {
+  const email = uniqueEmail("early");
+  const setup = await browser.newContext();
+  const setupPage = await setup.newPage();
+  await registerViaUi(setupPage, { name: "Early Typist", email, dob: dobForAge(27) });
+  await verifyEmailViaUi(setupPage, email);
+  await setup.close();
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/login", { waitUntil: "commit" });
+  const emailField = page.getByLabel("Email address");
+  await emailField.waitFor();
+  await emailField.fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  release();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});

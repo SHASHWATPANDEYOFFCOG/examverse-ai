@@ -107,9 +107,10 @@ async def refresh(request: Request, response: Response, db: SessionDep) -> Respo
             raise Problem(401, "unauthenticated", "Sign in to continue.")
         issued = await service.refresh(db, settings, token, request)
     except Problem as p:
-        # Clear every session cookie on failure so the browser stops retrying a dead session.
+        # Clear the session cookies on failure so the browser stops retrying a dead session. The CSRF cookie stays: an
+        # anonymous page's failed refresh must not break a write the same page has in flight (e.g. email verification).
         failed = problem_response(p.status, p.code, p.detail, headers=p.headers, instance=request.url.path)
-        clear_session_cookies(failed, settings)
+        clear_session_cookies(failed, settings, keep_csrf=True)
         return failed
     set_session_cookies(
         response,

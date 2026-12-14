@@ -38,8 +38,11 @@ def set_session_cookies(
     )
 
 
-def clear_session_cookies(response: Response, settings: Settings) -> None:
-    for name in (ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE):
+def clear_session_cookies(response: Response, settings: Settings, *, keep_csrf: bool = False) -> None:
+    """Delete the session cookies. `keep_csrf` leaves the CSRF cookie alone: it is not a credential, and deleting it
+    while another write from the same page is in flight makes that write fail its double-submit check."""
+    names = (ACCESS_COOKIE, REFRESH_COOKIE) if keep_csrf else (ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE)
+    for name in names:
         response.delete_cookie(
             name, path="/", secure=settings.cookie_secure, httponly=name != CSRF_COOKIE, samesite="lax"
         )

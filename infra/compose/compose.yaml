@@ -1,0 +1,183 @@
+# Local development stack (spec C, M1 plan item 10). Run from the repository root:
+#   docker compose -f infra/compose/compose.yaml --env-file .env up --build
+# Only Caddy (127.0.0.1:8080) and, for tooling, PostgreSQL/Valkey are published, and only on loopback.
+# Not runnable on the development machine yet (no Docker; PROGRESS Q2): validated statically by
+# scripts/validate-compose.mjs until then.
+name: examverse
+
+x-api-env: &api-env
+  EXAMVERSE_ENVIRONMENT: development
+  EXAMVERSE_PUBLIC_BASE_URL: http://localhost:8080
+  EXAMVERSE_ALLOWED_ORIGINS: '["http://localhost:8080"]'
+  EXAMVERSE_COOKIE_SECURE: "true"
+  EXAMVERSE_VALKEY_URL: redis://valkey:6379/0
+  EXAMVERSE_JWT_PRIVATE_KEY_PEM: ${EXAMVERSE_JWT_PRIVATE_KEY_PEM:?run apps/api/scripts/dev_keys.py .env}
+  EXAMVERSE_JWT_KEY_ID: ${EXAMVERSE_JWT_KEY_ID:-dev-1}
+  EXAMVERSE_DATA_ENCRYPTION_KEY: ${EXAMVERSE_DATA_ENCRYPTION_KEY:?run apps/api/scripts/dev_keys.py .env}
+  EXAMVERSE_HMAC_KEY: ${EXAMVERSE_HMAC_KEY:?run apps/api/scripts/dev_keys.py .env}
+  FORWARDED_ALLOW_IPS: 172.28.0.10
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}
+      EXAMVERSE_DB_OWNER_PASSWORD: ${EXAMVERSE_DB_OWNER_PASSWORD:?set in .env}
+      EXAMVERSE_DB_APP_PASSWORD: ${EXAMVERSE_DB_APP_PASSWORD:?set in .env}
+      EXAMVERSE_DB_EXAM_PASSWORD: ${EXAMVERSE_DB_EXAM_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d examverse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:9.2.2
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+    restart: unless-stopped
+
+  # S3-compatible object storage for local development (uploads arrive in M3). Apache-2.0, OSS edition.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    command: ["server", "-s3", "-dir=/data", "-ip.bind=0.0.0.0"]
+    volumes: [s3data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+    restart: unless-stopped
+
+  # Virus scanning for uploads (M3). GPL-2.0, run as a separate unmodified container (owner approval Q3).
+  clamav:
+    image: clamav/clamav:1.5.5
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+    networks: [backend]
+    restart: unless-stopped
+
+  # One-shot: migrations as the owner, then group-role grants to the login users.
+  migrate:
+    build: { context: ../.., dockerfile: apps/api/Dockerfile }
+    image: examverse-api:dev
+    environment:
+      EXAMVERSE_MIGRATION_DATABASE_URL: postgresql+asyncpg://examverse_owner:${EXAMVERSE_DB_OWNER_PASSWORD}@postgres:5432/examverse
+      EXAMVERSE_DB_LOGIN_GRANTS: examverse_app:app_rw,examverse_exam:app_exam
+    command: ["sh", "-c", "alembic upgrade head && python -m examverse_api.ops.grants"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: "no"
+
+  api:
+    image: examverse-api:dev
+    environment:
+      <<: *api-env
+      EXAMVERSE_API_ROLE: api
+      EXAMVERSE_DATABASE_URL: postgresql+asyncpg://examverse_app:${EXAMVERSE_DB_APP_PASSWORD}@postgres:5432/examverse
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').status != 200)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend, edge]
+    <<: *hardening
+
+  # Isolated pool for the live exam path (attempt routes arrive in M5). Same image, no AI/OCR code imported.
+  exam:
+    image: examverse-api:dev
+    environment:
+      <<: *api-env
+      EXAMVERSE_API_ROLE: exam
+      EXAMVERSE_DATABASE_URL: postgresql+asyncpg://examverse_exam:${EXAMVERSE_DB_EXAM_PASSWORD}@postgres:5432/examverse
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').status != 200)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend, edge]
+    <<: *hardening
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args: { EXAMVERSE_API_ORIGIN: "http://api:8000" }
+    image: examverse-web:dev
+    environment:
+      EXAMVERSE_API_ORIGIN: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [edge]
+    <<: *hardening
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports: ["127.0.0.1:8080:80"]
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    networks:
+      edge: { ipv4_address: 172.28.0.10 }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    restart: unless-stopped
+
+networks:
+  # Not `internal`: ClamAV needs signature updates and the loopback port mappings need a normal bridge.
+  # Egress restriction is a staging/production control (DEPLOYMENT_GUIDE), not a local one.
+  backend: {}
+  edge:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  pgdata:
+  s3data:
+  caddydata:

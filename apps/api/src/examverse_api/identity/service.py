@@ -168,7 +168,7 @@ async def register(db: AsyncSession, settings: Settings, mailer: Mailer, data: R
     user = User(
         id=new_id(),
         email=data.email,
-        password_hash=passwords.hash_password(settings, data.password),
+        password_hash=await passwords.hash_password(settings, data.password),
         display_name=data.display_name,
         date_of_birth=data.date_of_birth,
         age_band=band.value,
@@ -316,7 +316,7 @@ async def login(
             "Too many attempts. Try again later.",
             headers={"Retry-After": str(int((user.locked_until - now).total_seconds()) + 1)},
         )
-    ok, needs_rehash = passwords.verify_password(settings, user.password_hash if user else None, data.password)
+    ok, needs_rehash = await passwords.verify_password(settings, user.password_hash if user else None, data.password)
     actor_ip = ip_hash(settings, request)
     if user is None or not ok:
         if user is not None:
@@ -339,7 +339,7 @@ async def login(
         user.totp_last_step = step
         amr.append("otp")
     if needs_rehash:
-        user.password_hash = passwords.hash_password(settings, data.password)
+        user.password_hash = await passwords.hash_password(settings, data.password)
     user.failed_login_count, user.locked_until, user.last_active_at = 0, None, now
     roles = await role_codes(db, user.id)
     issued = await _create_session(db, settings, user, roles, amr, request)
@@ -494,7 +494,7 @@ async def reset_password(db: AsyncSession, settings: Settings, token: str, new_p
             "weak_password",
             errors=[{"field": "new_password", "message": "This password appeared in a data breach."}],
         )
-    user.password_hash = passwords.hash_password(settings, new_password)
+    user.password_hash = await passwords.hash_password(settings, new_password)
     user.failed_login_count, user.locked_until = 0, None
     user.version += 1
     n = await revoke_all_sessions(db, user.id, "PASSWORD_CHANGE")
@@ -521,7 +521,7 @@ async def change_password(
     user = await db.get(User, user_id, with_for_update=True)
     if user is None:
         raise RuntimeError("user unexpectedly missing")
-    ok, _ = passwords.verify_password(settings, user.password_hash, current)
+    ok, _ = await passwords.verify_password(settings, user.password_hash, current)
     if not ok:
         raise Problem(403, "reauth_failed", "Your current password is incorrect.")
     passwords.check_policy(new, email=user.email, display_name=user.display_name)
@@ -531,7 +531,7 @@ async def change_password(
             "weak_password",
             errors=[{"field": "new_password", "message": "This password appeared in a data breach."}],
         )
-    user.password_hash = passwords.hash_password(settings, new)
+    user.password_hash = await passwords.hash_password(settings, new)
     user.version += 1
     n = await revoke_all_sessions(db, user.id, "PASSWORD_CHANGE", except_session=session_id) if end_others else 0
     await audit.record(
@@ -547,7 +547,7 @@ async def change_password(
 
 async def reauthenticate(db: AsyncSession, settings: Settings, user_id: uuid.UUID, password: str) -> None:
     user = await db.get(User, user_id)
-    ok, _ = passwords.verify_password(settings, user.password_hash if user else None, password)
+    ok, _ = await passwords.verify_password(settings, user.password_hash if user else None, password)
     if not ok:
         raise Problem(403, "reauth_failed", "Your password is incorrect.")
 

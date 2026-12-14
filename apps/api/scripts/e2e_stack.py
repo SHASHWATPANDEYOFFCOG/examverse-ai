@@ -139,7 +139,9 @@ async def _serve(owner_url: str, command: list[str]) -> int:
 
     get_settings.cache_clear()
     app = create_app(get_settings())
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, log_level="warning", lifespan="on"))
+    server = uvicorn.Server(
+        uvicorn.Config(app, host=HOST, port=PORT, log_level="warning", lifespan="on", timeout_keep_alive=75)
+    )
     task = asyncio.create_task(server.serve())
     while not server.started:
         if task.done():

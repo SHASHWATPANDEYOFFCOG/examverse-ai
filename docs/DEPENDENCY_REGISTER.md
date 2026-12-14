@@ -136,7 +136,13 @@ The npm licence gate is `pnpm licences` (`scripts/licence-scan-npm.mjs`): permis
 | Tesseract OCR | 5.5.5 | Apache-2.0 | PASS | |
 | LibreOffice | 26.8.3 | MPL-2.0 (core repo also carries GPL/LGPL files) | PASS as unmodified separate `soffice --headless` process | Legal note advisable |
 | Ollama | 0.40.22 | MIT | PASS | Weights checked separately (§6) |
-| Caddy (reverse proxy) | — | Apache-2.0 (to verify) | **To check in M1** | |
+| Caddy (reverse proxy), image `caddy:2.11.9-alpine` | 2.11.9 (released 2026-11-05) | Apache-2.0 ([LICENSE](https://github.com/caddyserver/caddy/blob/master/LICENSE)) | PASS (checked 2026-12-15) | Official Docker image. OSV: no advisories affect 2.11.9 (35 historical, all fixed; latest GO-2026-6874 fixed in 2.11.9). Single Go binary, permissive Go deps. Alpine base contains BusyBox (GPL-2.0) as separate unmodified OS tools, as in every Alpine image. Pin by digest in staging/production |
+| Base images: `python:3.13-slim`, `node:24-alpine`, `ghcr.io/astral-sh/uv:0.13.15` | — | PSF / MIT / MIT-Apache-2.0 (OS packages: Debian/Alpine mixes incl. GPL tools, unmodified) | PASS (checked 2026-12-15) | Docker Official Images and Astral's official uv image. Pin by digest before staging |
+| ClamAV image `clamav/clamav:1.5.5` | 1.5.5 | GPL-2.0 | APPROVED by owner (Q3, 2026-12-14) | Separate unmodified container; reached over TCP via aioclamd |
+| SeaweedFS image `chrislusf/seaweedfs:4.57` | 4.57 | Apache-2.0 | PASS | Local development S3 only |
+| gitleaks (CI secret scan) | 8.30.1 (released 2026-03-21) | MIT | PASS (checked 2026-12-15, dev tool) | Downloaded by version in CI; not shipped. The gitleaks GitHub Action is not used (needs a licence key for organisations) |
+| GitHub Actions: actions/checkout, setup-node, setup-python, upload-artifact | v7.0.1 / v7.2.0 / v7.1.0 / v7.0.2 | MIT | PASS (checked 2026-12-15) | First-party only, pinned by commit SHA in `.github/workflows/ci.yml` |
+| js-yaml (transitive, via ESLint) | 4.3.3 | MIT | PASS (dev) | Used by `scripts/validate-compose.mjs`; not a direct dependency |
 | Prometheus | 3.17.0 | Apache-2.0 | PASS | |
 | OpenTelemetry Collector | — | Apache-2.0 (to verify) | **To check in M1** | |
 | Sentry SaaS | — | Proprietary SaaS | PASS (service; DPA review) | |

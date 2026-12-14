@@ -109,6 +109,20 @@ async def test_refresh_rotates_and_reuse_revokes_family(make_client: Any) -> Non
     assert r.status_code == 401
 
 
+async def test_failed_refresh_keeps_the_csrf_cookie(make_client: Any) -> None:
+    # A signed-out page probes /auth/me, gets 401 and tries a refresh, while the same page may be sending a write (the
+    # email-verification link does this). The failed refresh must not delete the CSRF cookie under that write.
+    anon = make_client()
+    r = await anon.post("/api/v1/auth/refresh")
+    assert r.status_code == 401 and problem_code(r) == "unauthenticated"
+    cleared = [c.split("=", 1)[0] for c in r.headers.get_list("set-cookie") if "max-age=0" in c.lower()]
+    assert "__Host-ev_at" in cleared and "__Host-ev_rt" in cleared
+    assert "__Host-ev_csrf" not in cleared
+    assert anon.http.cookies.get("__Host-ev_csrf")
+    r = await anon.post("/api/v1/auth/password/forgot", {"email": unique_email()})
+    assert r.status_code == 202
+
+
 async def test_logout_revokes_session(make_client: Any) -> None:
     acc = await adult(make_client)
     at = acc.api.http.cookies.get("__Host-ev_at")

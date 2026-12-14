@@ -4,7 +4,7 @@ import { Banner, Button, Checkbox, Field, Input, Select, Skeleton } from "@examv
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -42,7 +42,18 @@ export default function RegisterPage() {
     resolver: zodResolver(schema),
     defaultValues: { account_type: "STUDENT", preferred_language: locale, consent: false },
   });
-  const dob = useWatch({ control, name: "date_of_birth" }) ?? "";
+  const formRef = useRef<HTMLFormElement>(null);
+  // The DOB the input actually shows. A date typed before hydration is read into the form state by React Hook Form when
+  // it registers the field, but useWatch is not told, so the age check (and the consent box) would never react. Track
+  // the visible value from mount and from every change instead (E2E: "typed before the page finishes loading").
+  const [dobInput, setDobInput] = useState<string | null>(null);
+  useEffect(() => {
+    const el = formRef.current?.elements.namedItem("date_of_birth");
+    if (el instanceof HTMLInputElement && el.value) setDobInput(el.value);
+  }, []);
+  const watchedDob = useWatch({ control, name: "date_of_birth" }) ?? "";
+  const dob = dobInput ?? watchedDob;
+  const dobField = register("date_of_birth");
   const adult = isAdult(dob);
 
   const onSubmit = handleSubmit(async (v) => {
@@ -97,7 +108,7 @@ export default function RegisterPage() {
     <PageContainer narrow>
       <PageTitle>{t("auth.register.title")}</PageTitle>
       <Panel>
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
           {minorClosed ? <Banner tone="warning" title={t("auth.register.minorClosed")} /> : null}
           <Field label={t("auth.displayName")} error={formState.errors.display_name?.message}>
@@ -143,7 +154,11 @@ export default function RegisterPage() {
                 autoComplete="bday"
                 aria-describedby={describedBy}
                 aria-invalid={invalid}
-                {...register("date_of_birth")}
+                {...dobField}
+                onChange={(event) => {
+                  setDobInput(event.target.value);
+                  return dobField.onChange(event);
+                }}
               />
             )}
           </Field>

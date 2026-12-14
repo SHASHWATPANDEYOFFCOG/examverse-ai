@@ -1,0 +1,36 @@
+# Local reverse proxy (Docker Compose). One origin for the browser: pages from web, /api/v1 from the API.
+# Staging/production use the same routing with real hostnames and automatic HTTPS (DEPLOYMENT_GUIDE).
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+
+	# M5: the live exam path goes to the isolated exam pool.
+	# handle /api/v1/attempts* {
+	# 	reverse_proxy exam:8000
+	# }
+
+	handle /api/v1/* {
+		reverse_proxy api:8000
+	}
+
+	handle /health/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header -Server
+	log {
+		output stdout
+		format json
+	}
+}

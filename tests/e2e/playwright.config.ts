@@ -6,7 +6,8 @@ const WEB = process.env.E2E_WEB_ORIGIN ?? "http://localhost:3000";
 export default defineConfig({
   testDir: "./specs",
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
+  // One local worker by default: the development machine has ~6 GB RAM and OneDrive syncing the repo (PROGRESS Q7).
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? 2 : 1,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),
   timeout: 60_000,

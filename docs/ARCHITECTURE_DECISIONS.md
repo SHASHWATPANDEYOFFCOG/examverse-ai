@@ -164,3 +164,59 @@ draft in a later milestone with human confirmation. Results show "pending manual
 **Decision.** nh3 0.3.8 (MIT) for HTML sanitisation (bleach is archived). aioclamd 1.1.0 (MIT) talks to an unmodified
 ClamAV container over TCP (clamd/pyclamd are LGPL and abandoned). ClamAV itself is GPL-2.0 and **needs the owner's
 written approval** as a separate unmodified service (Q3).
+
+## ADR-024 Separate app factories so the exam path cannot import AI code
+**Status:** Accepted (M1, 2026-12-15)
+**Context.** The exam role must never import AI, OCR or similarity code (project rules). With one `create_app`, the exam
+process imported every router, and so every module those routers import.
+**Decision.** `app_base.base_app()` holds the shared construction (logging, lifespan, CSRF dependency, error handlers,
+request middleware). `main.create_app` builds the full API; `app_exam.create_exam_app` builds the exam pool from the
+base and the health router only (M5 adds the attempts router). An import-linter contract forbids `app_exam` from
+importing `main`, `openai`, `google`, `ollama` and `httpx`; a mutation test (adding `import httpx`) confirmed it breaks.
+**Consequence.** Every new AI/OCR/similarity module is appended to the forbidden list when created (M3, M4).
+
+## ADR-025 Nonce-based Content-Security-Policy in `proxy.ts`
+**Status:** Accepted (M1) · checked against the Next.js 16.5.1 bundled guide (`node_modules/next/dist/docs`), 2026-12-15
+**Decision.** `proxy.ts` (Next 16's replacement for `middleware.ts`) sets a per-request nonce and a strict CSP:
+`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-inline` for scripts, `frame-ancestors 'none'`,
+`connect-src 'self'` (the browser talks only to its own origin; `/api/v1` is rewritten to the API).
+**Consequence.** Nonces force dynamic rendering for every page (no static HTML). Acceptable now (pages are personal
+or small); revisit for the public question bank in M2 (options: hash-based CSP for static pages, or CDN caching of
+the RSC payload). E2E asserts a fresh nonce per response.
+
+## ADR-026 Response envelope and signed cursors
+**Status:** Accepted (M1)
+**Decision.** Success bodies are `{"data": …, "meta": {…}}` (`core/envelope.py`); errors stay RFC 9457 problem
+documents. Lists use cursor pagination: the cursor is opaque, HMAC-signed and bound to a scope (endpoint + filters),
+so clients cannot forge positions or reuse a cursor across endpoints.
+
+## ADR-027 JavaScript budgets re-baselined from measurement **[budget change]**
+**Status:** Accepted (M1, 2026-12-15) · supersedes the M0 estimates in `PERFORMANCE_BUDGET.md` §3
+**Context.** First measurement (`apps/web/scripts/bundle-budget.mjs`, gzip level 9, Next 16.5.1 + React 19.3.1,
+Turbopack production build): the framework runtime alone (Next root main files) is **130.3 KB**, above the M0 estimate
+of 110 KB for framework + shell. Our shell (TanStack Query, API client, UI primitives, en+hi strings) adds 41.9 KB;
+form pages (React Hook Form + Zod 4 + resolvers) add about 43 KB.
+**Decision.**
+- Shared budget is split: framework ≤ 135 KB (measured 130.3); framework + app shell ≤ 175 KB (measured 172.2).
+- Content pages (home, privacy, verify-email, not-found) ≤ 180 KB; pages with forms (sign-in, register, password
+  reset) ≤ 225 KB (measured ≤ 218.0). Dashboard ≤ 250 KB and admin ≤ 350 KB are unchanged.
+- **Mock attempt page stays ≤ 170 KB.** This is now a design constraint for M5: the attempt route gets its own root
+  layout without TanStack Query, React Hook Form or Zod (framework 130 KB + attempt UI, autosave queue and idb).
+**Follow-up (tracked in PROGRESS).** Reduce form pages with `zod/mini` and send only the active locale's strings to the
+client; lower these budgets to the new measurements once done.
+
+## ADR-028 No next/image optimisation; sharp not installed
+**Status:** Accepted (M1)
+**Decision.** `images.unoptimized: true` and a pnpm override `sharp: "-"`. Nothing uses `next/image`; this removes the
+`/_next/image` endpoint (attack surface) and keeps libvips (LGPL-3.0-or-later) out of the product, as with psycopg.
+If image optimisation is needed later (question figures in M2), images are processed by our own pipeline into stored
+variants, not on request.
+
+## ADR-029 End-to-end stack owned by a Python script
+**Status:** Accepted (M1)
+**Context.** On Windows a parent cannot stop a child process gracefully, so a Playwright-managed API would leave the
+temporary PostgreSQL cluster running (seen once during development).
+**Decision.** `apps/api/scripts/e2e_stack.py` starts the temporary cluster, migrates it, serves the API with per-run
+keys, seeds one ADMIN account and enables under-18 registration, then runs Playwright as its child and always stops
+the cluster. The child receives no `EXAMVERSE_*` secrets. `rate_limit_multiplier` (validated to be 1 outside
+development/test) lets many test accounts register from one IP.

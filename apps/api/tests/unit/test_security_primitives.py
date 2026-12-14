@@ -89,12 +89,36 @@ def test_access_token_rejects_wrong_audience_kid_and_tamper(s: Settings) -> None
 
 
 # ---- passwords -------------------------------------------------------------------------------------------------
-def test_password_hash_is_argon2id_and_verifies(s: Settings) -> None:
-    h = passwords.hash_password(s, "a decent passphrase")
+async def test_password_hash_is_argon2id_and_verifies(s: Settings) -> None:
+    h = await passwords.hash_password(s, "a decent passphrase")
     assert h.startswith("$argon2id$")
-    assert passwords.verify_password(s, h, "a decent passphrase")[0] is True
-    assert passwords.verify_password(s, h, "a decent passphrase ")[0] is False  # no trimming
-    assert passwords.verify_password(s, None, "anything")[0] is False
+    assert (await passwords.verify_password(s, h, "a decent passphrase"))[0] is True
+    assert (await passwords.verify_password(s, h, "a decent passphrase "))[0] is False  # no trimming
+    assert (await passwords.verify_password(s, None, "anything"))[0] is False
+
+
+async def test_password_hashing_does_not_block_the_event_loop(s: Settings) -> None:
+    """While hashes run, other coroutines keep getting scheduled (the hash runs in a worker thread)."""
+    import asyncio
+    import itertools
+    import time
+
+    slow = s.model_copy(update={"argon2_time_cost": 3, "argon2_memory_kib": 65536})
+    ticks: list[float] = []
+
+    async def ticker() -> None:
+        while True:
+            ticks.append(time.perf_counter())
+            await asyncio.sleep(0.005)
+
+    t = asyncio.create_task(ticker())
+    start = time.perf_counter()
+    await asyncio.gather(*(passwords.hash_password(slow, f"passphrase number {i}") for i in range(6)))
+    elapsed = time.perf_counter() - start
+    t.cancel()
+    gaps = [b - a for a, b in itertools.pairwise(ticks)]
+    assert elapsed > 0.05, "hashing was unexpectedly fast; test would prove nothing"
+    assert max(gaps) < 0.05, f"event loop stalled for {max(gaps):.3f}s"
 
 
 @pytest.mark.parametrize("pw", ["short", "password", "12345678", "examverse1", "aditya1234"])

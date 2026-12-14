@@ -51,3 +51,32 @@ test("an under-18 student is blocked until a verified guardian consents", async 
   await minorCtx.close();
   await guardianCtx.close();
 });
+
+test("a guardian who refuses leaves the child's account blocked", async ({ browser }) => {
+  const minorEmail = uniqueEmail("minor-refused");
+  const guardianEmail = uniqueEmail("guardian-refuses");
+
+  const minorCtx = await browser.newContext();
+  const minor = await minorCtx.newPage();
+  await newVerifiedUser(minor, { name: "Kabir", email: minorEmail, dob: dobForAge(14) });
+  await minor.getByLabel("Parent or guardian's email address").fill(guardianEmail);
+  await minor.getByRole("button", { name: "Send request" }).click();
+  await expect(minor.getByText("Request sent.")).toBeVisible();
+
+  const guardianCtx = await browser.newContext();
+  const guardian = await guardianCtx.newPage();
+  await newVerifiedUser(guardian, { name: "Farah", email: guardianEmail, dob: dobForAge(40), type: "GUARDIAN" });
+  await guardian.goto(await mailLink(guardian.request, guardianEmail, "guardian_invite"));
+  await guardian.getByRole("button", { name: "Verify" }).click();
+  await expect(guardian.getByText("Verification complete.")).toBeVisible();
+  await expect(guardian.getByText("Without account consent your child cannot use ExamVerse.")).toBeVisible();
+  await guardian.getByRole("button", { name: "Refuse consent" }).click();
+  await expect(guardian.getByText("Your decision is recorded. Your child's account stays blocked.")).toBeVisible();
+
+  await minor.reload();
+  await expect(minor.getByText("Because you are under 18")).toBeVisible();
+  await expect(minor.getByText("Your account is active with your guardian's consent.")).toHaveCount(0);
+
+  await minorCtx.close();
+  await guardianCtx.close();
+});

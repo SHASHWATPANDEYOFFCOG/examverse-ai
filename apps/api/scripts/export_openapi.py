@@ -37,7 +37,7 @@ def main() -> None:
 
     doc = create_app().openapi()
     out = ROOT / "packages" / "api-client" / "openapi.json"
-    out.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({len(doc.get('paths', {}))} paths)")
 
 

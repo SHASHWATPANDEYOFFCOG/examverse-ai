@@ -147,3 +147,24 @@ async def test_migration_down_and_up_again(pg: TestDatabase) -> None:
             await conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
         finally:
             await conn.close()
+
+
+async def test_ops_grants_group_roles_to_login_users(pg: TestDatabase) -> None:
+    import asyncpg
+
+    from examverse_api.ops.grants import apply
+
+    admin = await asyncpg.connect(pg.admin_url.rsplit("/", 1)[0] + "/" + pg.name)
+    try:
+        await admin.execute(
+            "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ev_analytics_login') THEN "
+            "CREATE ROLE ev_analytics_login LOGIN PASSWORD 'x'; END IF; END $$;"
+        )
+        done = await apply(pg.owner_url, [("ev_analytics_login", "app_readonly_analytics")])
+        assert done == ["app_readonly_analytics -> ev_analytics_login"]
+        member = await admin.fetchval("SELECT pg_has_role('ev_analytics_login', 'app_readonly_analytics', 'MEMBER')")
+        assert member is True
+        with pytest.raises(RuntimeError, match="does not exist"):
+            await apply(pg.owner_url, [("no_such_login", "app_rw")])
+    finally:
+        await admin.close()

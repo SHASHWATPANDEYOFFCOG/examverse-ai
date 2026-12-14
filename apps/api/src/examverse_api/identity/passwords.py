@@ -3,6 +3,7 @@ context-specific words rejected, optional breached-password range check (only a 
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from functools import lru_cache
 from pathlib import Path
@@ -38,12 +39,34 @@ def hasher(settings: Settings) -> PasswordHasher:
     return _hasher(settings.argon2_time_cost, settings.argon2_memory_kib, settings.argon2_parallelism)
 
 
-def hash_password(settings: Settings, password: str) -> str:
-    return hasher(settings).hash(password)
+# Argon2id is deliberately slow and memory-hard (64 MiB per call in production). Running it on the event loop would
+# stall every other request on the worker, so it runs in a thread (argon2-cffi releases the GIL), and a semaphore
+# bounds concurrent calls so a login burst cannot exhaust memory: excess calls queue instead.
+_MAX_CONCURRENT_HASHES = 4
+_slots: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
 
 
-def verify_password(settings: Settings, password_hash: str | None, password: str) -> tuple[bool, bool]:
+def _semaphore() -> asyncio.Semaphore:
+    """One semaphore per event loop (a semaphore binds to the loop that first waits on it)."""
+    global _slots
+    loop = asyncio.get_running_loop()
+    if _slots is None or _slots[0] is not loop:
+        _slots = (loop, asyncio.Semaphore(_MAX_CONCURRENT_HASHES))
+    return _slots[1]
+
+
+async def hash_password(settings: Settings, password: str) -> str:
+    async with _semaphore():
+        return await asyncio.to_thread(hasher(settings).hash, password)
+
+
+async def verify_password(settings: Settings, password_hash: str | None, password: str) -> tuple[bool, bool]:
     """Returns (ok, needs_rehash). Verification uses the password exactly as entered (V6.2.8)."""
+    async with _semaphore():
+        return await asyncio.to_thread(_verify_sync, settings, password_hash, password)
+
+
+def _verify_sync(settings: Settings, password_hash: str | None, password: str) -> tuple[bool, bool]:
     h = hasher(settings)
     if not password_hash:
         # Spend comparable time to avoid account enumeration by timing.
