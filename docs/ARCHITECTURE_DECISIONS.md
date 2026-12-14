@@ -1,0 +1,166 @@
+# ExamVerse AI — Architecture decision records
+
+Format: context → decision → consequences. Status: **Proposed** until the owner approves Milestone 0, then Accepted.
+Versions were read from the official registry or repository on **14 December 2026** unless stated
+(evidence: `docs/research/dependency-verification-2026-12-14.md`). Departures from the master spec are marked
+**[spec departure]** and need the owner's approval.
+
+---
+
+## ADR-001 Modular monolith with a separate exam API pool
+**Status:** Proposed · Spec D, G1, J3
+**Context.** One small team; many modules; the live exam path must stay fast and keep working when AI/OCR fail.
+**Decision.** One FastAPI codebase and one PostgreSQL database, organised as modules (spec Part D). The same image runs
+with `API_ROLE=api` (everything except attempts) or `API_ROLE=exam` (only `/attempts` routes) behind the proxy; the exam
+role has its own instances and PgBouncer pool. Celery workers run ingestion/AI/embeddings/similarity/reports/
+notifications on separate queues.
+**Consequences.** Simple deployment and transactions; bulkhead isolation for exams. Module boundaries must be enforced
+by tooling (ADR-010), not convention.
+
+## ADR-002 PostgreSQL 18 and pgvector 1.0.0 **[spec departure]**
+**Status:** Proposed · Spec C, K1
+**Context.** Spec says PostgreSQL 17+ with pgvector 0.8+. PG 18.7 is current and supported to Nov 2030, has native
+`uuidv7()`, and is offered by AWS RDS and DigitalOcean managed databases. pgvector 1.0.0 is current
+(image `pgvector/pgvector:1.0.0-pg18`) and changes defaults (iterative HNSW scan on by default).
+**Decision.** Target PG 18 + pgvector 1.0.0 in development and CI. Use only features available in pgvector ≥ 0.8 in
+schema and queries so a managed provider that lags (e.g. 0.8.x) still works; set iterative scan explicitly.
+**Consequences.** Satisfies the spec minimum. Check managed provider versions before choosing hosting (Q4).
+
+## ADR-003 Same-origin deployment, cookie sessions, ES256 access JWT + rotating refresh tokens
+**Status:** Proposed · Spec J1
+**Decision.** A reverse proxy (Caddy, licence to verify in M1) serves web and API on one origin. Access token: ES256
+JWT, 10 min, in a `__Host-` HttpOnly Secure SameSite=Lax cookie. Refresh token: opaque, hashed, rotated on every use,
+family revoked on reuse. CSRF: double-submit token + Origin/Sec-Fetch-Site check. Staff idle 30 min / absolute 12 h;
+students idle 7 d / absolute 30 d. Details in `SECURITY_MODEL.md` §4.
+**Consequences.** No tokens in JS-readable storage; no CORS surface. Native mobile apps (out of scope) would need a
+different token flow later.
+
+## ADR-004 UUIDv7 primary keys
+**Status:** Proposed · Spec K1
+**Decision.** `id uuid PRIMARY KEY DEFAULT uuidv7()` (PG 18). The application generates ids with `uuid-utils` 1.3.0
+(BSD-3) because Python 3.13's stdlib has no `uuid7` (added in 3.14).
+**Consequences.** Time-ordered inserts, ids known before insert (useful for idempotency and outbox).
+
+## ADR-005 Rights enforcement in depth
+**Status:** Proposed · Spec B, F2, docs/PROJECT_RULES.md
+**Decision.** Public reads go through a service filter **and** a `v_public_questions` view **and** row-level security
+for the `app_public_ro` database role, using `rights.source_allows_public()` / `questions.question_is_public()` evaluated
+at query time (status in the four `*_VERIFIED`, `allows_public_display`, `'IN'` in scope, approved, unexpired). A
+minute sweep and outbox events handle cache purges. A route-inventory test fails CI for any public route without a
+rights test.
+**Consequences.** A bug in one layer cannot expose RIGHTS_UNKNOWN content. Slight query cost; indexed predicates.
+
+## ADR-006 Python 3.13 for all Python images
+**Status:** Proposed · Spec C ("Python 3.12+")
+**Context.** paddlepaddle publishes wheels only up to cp313; one interpreter keeps `uv.lock` simple.
+**Decision.** Python 3.13 everywhere (local machine has 3.14.3; uv will install 3.13). Revisit when Paddle ships cp314
+wheels; non-Paddle images may move to 3.14 earlier if needed.
+**Consequences.** 3.13 is security-only from Oct 2026 and supported to Oct 2029.
+
+## ADR-007 Monorepo tooling: pnpm + uv, Node 24 LTS, TypeScript 6.0.3 pinned
+**Status:** Proposed · Owner defaults
+**Decision.** pnpm 12.29.0 workspaces for `apps/web`, `packages/*`; uv 0.13.15 workspace for `apps/api`, `apps/worker`.
+Node 24 LTS (Node 20 is EOL). TypeScript pinned to 6.0.3 because typescript-eslint 8.75 and eslint-config-next 16.5.1
+require `<6.1` (TS 7.0.2 is latest).
+**Consequences.** Revisit the TS pin when the lint toolchain supports 7.x.
+
+## ADR-008 asyncpg as the PostgreSQL driver
+**Status:** Proposed
+**Context.** psycopg 3 is LGPL-3.0 (needs owner approval under the licence gate).
+**Decision.** asyncpg 0.32.0 (Apache-2.0) with SQLAlchemy 2 async and Alembic's async template.
+**Consequences.** No LGPL dependency; asyncpg prepared-statement caching must be disabled behind PgBouncer transaction
+pooling (`statement_cache_size=0` or PgBouncer ≥ 1.21 prepared-statement support — verify in M1).
+
+## ADR-009 Object storage: SeaweedFS (dev), S3Mock (CI), managed S3-compatible (prod)
+**Status:** Proposed · docs/PROJECT_RULES.md bans MinIO
+**Decision.** SeaweedFS 4.57 (Apache-2.0) as the local S3 emulator in Docker Compose; Adobe S3Mock 5.2.3 (Apache-2.0)
+for fast CI tests; managed S3-compatible storage in production. LocalStack (archived Community edition, free plan
+non-commercial) and Garage (AGPL) were not chosen.
+**Consequences.** Code uses only the S3 API subset all three support (put/get/head/delete, multipart, presigned URLs).
+
+## ADR-010 Module boundaries enforced with import-linter
+**Status:** Proposed (licence to verify in M1)
+**Decision.** import-linter contracts: the `attempts`/scoring modules and the exam app factory cannot import `ai`,
+`documents`, `ocr`, `similarity` or any provider SDK; modules talk through service interfaces or outbox events;
+`apps/web` cannot import server-only modules (`server-only` package + ESLint rule).
+**Consequences.** CI fails on a forbidden import, which makes the "exam path never calls AI/OCR" rule mechanical.
+
+## ADR-011 Valkey 9 for cache, rate limits and Celery broker
+**Status:** Proposed · docs/PROJECT_RULES.md bans Redis 8
+**Decision.** Valkey 9.2.2 (BSD-3). Never on the exam write path. Outbox table relays jobs if the broker is down.
+
+## ADR-012 Mock engine concurrency model
+**Status:** Proposed · Spec G1
+**Decision.** `test_attempts.deadline_at` is server truth; `student_responses` PK (attempt_id, question_id) with
+client `seq` (reject seq ≤ stored with 409) and `version`; write token per device (takeover rotates it, old device gets
+423); submit is `UPDATE … WHERE status='IN_PROGRESS' RETURNING` inside one transaction with scoring; a sweep
+auto-submits after deadline + grace. Autosave is acknowledged only after the PostgreSQL commit.
+**Consequences.** Idempotent, race-free submission; no acknowledged answer depends on Valkey.
+
+## ADR-013 Locust for load testing **[spec allows k6 or Locust]**
+**Status:** Proposed
+**Decision.** Locust 2.48.0 (MIT). k6 is AGPL-3.0 and would need written approval even as a dev tool.
+
+## ADR-014 Gemini disabled in production behind a feature flag
+**Status:** Proposed · docs/PROJECT_RULES.md, research `legal-and-compliance.md`
+**Decision.** The Gemini adapter is built and tested in development. Two gates, both required in production:
+(1) `ai_providers.production_allowed` for GEMINI — the authoritative gate, `false` by default, and a DB CHECK requires
+`legal_review_ref` to set it; (2) the runtime kill-switch flag `ai.provider.gemini.enabled`. The gateway refuses Gemini
+when `ENVIRONMENT=production` unless both are true; changes are SUPER_ADMIN-only and audited.
+
+## ADR-015 Minors' private uploads processed only by local models
+**Status:** Proposed · Spec J2, provider terms
+**Decision.** Documents uploaded by users with `age_band = MINOR` (and any private mode-A upload unless the adult user
+opts in) are processed only by local OCR/layout and Ollama models; the gateway refuses external providers for them.
+**Consequences.** Lower quality for some minors' uploads; no student-owned content reaches third-party AI by default.
+
+## ADR-016 ExamVerse original content uses `COMMERCIAL_LICENSE_VERIFIED` with `source_kind = EXAMVERSE_ORIGINAL`
+**Status:** Proposed · Spec F2 **[interpretation]**
+**Context.** The spec's rights statuses have no "own work" status.
+**Decision.** Content written by staff or contractors under a work-for-hire / assignment agreement is recorded as a
+`question_sources` row with `source_kind = 'EXAMVERSE_ORIGINAL'` and rights status `COMMERCIAL_LICENSE_VERIFIED`,
+referencing the agreement. AI-generated originals additionally carry origin `AI_GENERATED` and need human review
+(`CONTENT_RIGHTS_POLICY.md` §2).
+**Consequences.** No new status; counsel to confirm (listed in counsel questions).
+
+## ADR-017 Docling and PP-StructureV3 benchmarked; separate worker images
+**Status:** Proposed · Spec C, F1
+**Context.** Spec allows Docling or PP-StructureV3. paddlex pins `opencv-contrib-python==4.10.0.84`, which conflicts
+with docling's `opencv-python-headless` 5.x.
+**Decision.** Two worker images: `worker-docling` (pypdf, pypdfium2, Docling, Tesseract fallback) and `worker-paddle`
+(PaddleOCR 3.x, PP-StructureV3, formula models), each on its own queue. In M3 both run on the gold set; the better one
+per document class becomes the default by configuration, not code.
+**Consequences.** Larger build matrix; clean dependency resolution.
+
+## ADR-018 Fonts: Inter and Noto Sans Devanagari under OFL-1.1
+**Status:** Proposed
+**Decision.** Self-host both fonts (subsetted). OFL-1.1 is not on the literal allow-list but permits embedding and
+redistribution with the licence text; the licence files ship in `/licences`.
+
+## ADR-019 `idb` instead of Dexie for IndexedDB
+**Status:** Proposed
+**Decision.** idb 8.0.4 (ISC), a thin promise wrapper (~1 KB), keeps the mock page within its JS budget. Dexie 4.4.7
+(Apache-2.0) passes the licence gate and is the fallback if query needs grow.
+
+## ADR-020 Derived colour tokens to meet WCAG AA **[spec departure]**
+**Status:** Proposed · Spec H
+**Context.** Measured: spec text-muted on page 4.30:1, warning as text 3.01:1, saffron accent as text 2.43:1 — below
+AA 4.5:1.
+**Decision.** Keep the spec palette for fills and identity; add derived tokens for text: `text-muted-page` #5C6A7C
+(4.97:1 on page), `warning-text` #8A5A12 (5.91:1), `accent-text` #7A4E0F (7.18:1). Details in `DESIGN_SYSTEM.md`.
+
+## ADR-021 Coding-question execution deferred
+**Status:** Proposed
+**Decision.** CODING questions are stored, rendered and answered (text) but not executed or auto-scored until a
+sandboxed runner is designed and approved (security and cost). Owner question Q6.
+
+## ADR-022 Descriptive answers scored manually
+**Status:** Proposed
+**Decision.** DESCRIPTIVE answers are scored by a reviewer against a rubric; AI may suggest a score only as a labelled
+draft in a later milestone with human confirmation. Results show "pending manual review" until scored.
+
+## ADR-023 Security-library substitutions: nh3, aioclamd
+**Status:** Proposed
+**Decision.** nh3 0.3.8 (MIT) for HTML sanitisation (bleach is archived). aioclamd 1.1.0 (MIT) talks to an unmodified
+ClamAV container over TCP (clamd/pyclamd are LGPL and abandoned). ClamAV itself is GPL-2.0 and **needs the owner's
+written approval** as a separate unmodified service (Q3).
