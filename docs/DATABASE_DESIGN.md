@@ -854,7 +854,8 @@ analytics_snapshots (id uuid PK, exam_id uuid NOT NULL, kind text NOT NULL, filt
   computed_at timestamptz NOT NULL, source_watermark timestamptz NOT NULL, UNIQUE (exam_id, kind, filters_hash))
 
 audit_logs (                                                    -- append-only (§11)
-  id uuid PK, occurred_at timestamptz NOT NULL DEFAULT now(), actor_user_id uuid NULL, actor_role text NULL,
+  id uuid PK, seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,   -- chain order (UUIDv7 can tie across processes)
+  occurred_at timestamptz NOT NULL DEFAULT now(), actor_user_id uuid NULL, actor_role text NULL,
   action text NOT NULL, entity_type text NOT NULL, entity_id uuid NULL, request_id text NULL,
   before jsonb NULL, after jsonb NULL,                          -- redacted diffs: no secrets, no document text, no passwords
   ip_hash bytea NULL, prev_hash bytea NULL, row_hash bytea NOT NULL   -- hash chain for tamper evidence

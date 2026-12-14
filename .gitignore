@@ -11,6 +11,9 @@ out/
 dist/
 build/
 coverage/
+.coverage
+.coverage.*
+htmlcov/
 .turbo/
 __pycache__/
 *.py[cod]

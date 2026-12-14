@@ -1,0 +1,118 @@
+[project]
+name = "examverse-api"
+version = "0.1.0"
+description = "ExamVerse AI API (modular monolith)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.168.0",
+  "uvicorn==0.57.0",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "sqlalchemy[asyncio]==2.1.10",
+  "asyncpg==0.32.0",
+  "alembic==1.20.1",
+  "argon2-cffi==25.1.0",
+  "pyjwt[crypto]==2.15.1",
+  "cryptography==51.0.1",
+  "pyotp==2.12.5",
+  "structlog==26.1.0",
+  "uuid-utils==1.3.0",
+  "valkey==6.2.0",
+  "httpx==0.29.0",
+  "opentelemetry-sdk==1.46.1",
+  "opentelemetry-instrumentation-fastapi==0.67b1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "hypothesis==6.173.3",
+  "mypy==2.4.1",
+  "ruff==0.17.7",
+  "import-linter==2.17",
+  "pip-licenses==6.0.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/examverse_api"]
+
+[tool.uv]
+package = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "BLE", "C4", "SIM", "RUF", "PT"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "PT018"]  # status+code pairs read best as one assertion
+"migrations/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["examverse_api"]
+
+[[tool.mypy.overrides]]
+module = ["pyotp.*", "asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = [
+  "integration: needs PostgreSQL (started by the test harness)",
+  "valkey: needs a Valkey server (CI only on Windows dev machines)",
+]
+
+[tool.importlinter]
+root_package = "examverse_api"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Exam path never imports AI, documents, OCR or similarity modules"
+type = "forbidden"
+# M5 adds "examverse_api.attempts" here when the module exists (import-linter rejects missing source modules).
+source_modules = ["examverse_api.app_exam"]
+# import-linter rejects modules that do not exist yet. Each milestone appends its module here as it is created:
+# M3 examverse_api.ai_gateway / classification / generation, M4 examverse_api.documents / similarity.
+# tests/integration/test_exam_isolation.py additionally checks the list below at runtime.
+forbidden_modules = ["openai", "google", "ollama", "httpx", "examverse_api.main"]
+allow_indirect_imports = false
+
+[[tool.importlinter.contracts]]
+name = "Core does not depend on feature modules"
+type = "forbidden"
+source_modules = ["examverse_api.core"]
+forbidden_modules = ["examverse_api.identity", "examverse_api.platform"]
+
+[[tool.importlinter.contracts]]
+name = "Platform does not depend on identity"
+type = "forbidden"
+source_modules = ["examverse_api.platform"]
+forbidden_modules = ["examverse_api.identity"]
+
+[tool.coverage.run]
+source = ["examverse_api"]
+# SQLAlchemy's asyncio layer runs code inside greenlets; without this, coverage under-reports service code.
+concurrency = ["greenlet", "thread"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
