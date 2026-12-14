@@ -1,0 +1,165 @@
+/*
+ * ExamVerse design tokens (docs/DESIGN_SYSTEM.md §2–§5). Colours are measured in scripts/contrast.py (CI).
+ * Light theme is the default; dark theme has its own tokens (not an inversion) and is opt-in via [data-theme="dark"]
+ * or the system preference when the user chose "system".
+ */
+:root {
+  --ev-primary: #17365d;
+  --ev-primary-deep: #102943;
+  --ev-primary-solid: #17365d; /* buttons with white text */
+  --ev-on-primary: #ffffff;
+  --ev-surface-page: #f5f3ed;
+  --ev-surface-content: #ffffff;
+  --ev-surface-raised: #ffffff;
+  --ev-accent: #d99a36; /* fill only */
+  --ev-on-accent: #1a1207;
+  --ev-accent-text: #7a4e0f;
+  --ev-success: #287653;
+  --ev-neutral-soft: #e7edf2;
+  --ev-text: #263445;
+  --ev-text-muted: #657487; /* on surface-content only */
+  --ev-text-muted-page: #5c6a7c;
+  --ev-error: #b64242;
+  --ev-warning: #c28a2d; /* fill/icon only */
+  --ev-warning-text: #8a5a12;
+  --ev-border-default: #d5dbe2;
+  --ev-border-strong: #8592a3;
+  --ev-focus: #17365d;
+  --ev-shadow-overlay: 0 8px 24px rgba(16, 41, 67, 0.16);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --ev-primary: #8fb6e8;
+    --ev-primary-deep: #0b121b;
+    --ev-primary-solid: #2f5f94;
+    --ev-on-primary: #ffffff;
+    --ev-surface-page: #0f1722;
+    --ev-surface-content: #172231;
+    --ev-surface-raised: #1e2b3c;
+    --ev-accent: #e2ac57;
+    --ev-accent-text: #e2ac57;
+    --ev-success: #6cc59a;
+    --ev-neutral-soft: #2a3a4e;
+    --ev-text: #e6eaf0;
+    --ev-text-muted: #a7b3c2;
+    --ev-text-muted-page: #a7b3c2;
+    --ev-error: #f08a8a;
+    --ev-warning: #e6b562;
+    --ev-warning-text: #e6b562;
+    --ev-border-default: #2a3a4e;
+    --ev-border-strong: #6b7c91;
+    --ev-focus: #8fb6e8;
+    --ev-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ev-primary: #8fb6e8;
+  --ev-primary-deep: #0b121b;
+  --ev-primary-solid: #2f5f94;
+  --ev-on-primary: #ffffff;
+  --ev-surface-page: #0f1722;
+  --ev-surface-content: #172231;
+  --ev-surface-raised: #1e2b3c;
+  --ev-accent: #e2ac57;
+  --ev-accent-text: #e2ac57;
+  --ev-success: #6cc59a;
+  --ev-neutral-soft: #2a3a4e;
+  --ev-text: #e6eaf0;
+  --ev-text-muted: #a7b3c2;
+  --ev-text-muted-page: #a7b3c2;
+  --ev-error: #f08a8a;
+  --ev-warning: #e6b562;
+  --ev-warning-text: #e6b562;
+  --ev-border-default: #2a3a4e;
+  --ev-border-strong: #6b7c91;
+  --ev-focus: #8fb6e8;
+  --ev-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* Tailwind 4 theme: only token-backed values exist, so off-palette colours cannot be used by accident. */
+@theme inline {
+  --color-*: initial;
+  --color-primary: var(--ev-primary);
+  --color-primary-deep: var(--ev-primary-deep);
+  --color-primary-solid: var(--ev-primary-solid);
+  --color-on-primary: var(--ev-on-primary);
+  --color-page: var(--ev-surface-page);
+  --color-content: var(--ev-surface-content);
+  --color-raised: var(--ev-surface-raised);
+  --color-accent: var(--ev-accent);
+  --color-accent-text: var(--ev-accent-text);
+  --color-on-accent: var(--ev-on-accent);
+  --color-success: var(--ev-success);
+  --color-soft: var(--ev-neutral-soft);
+  --color-text: var(--ev-text);
+  --color-muted: var(--ev-text-muted);
+  --color-muted-page: var(--ev-text-muted-page);
+  --color-error: var(--ev-error);
+  --color-warning: var(--ev-warning);
+  --color-warning-text: var(--ev-warning-text);
+  --color-border: var(--ev-border-default);
+  --color-border-strong: var(--ev-border-strong);
+  --color-focus: var(--ev-focus);
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-none: 0;
+
+  --shadow-*: initial;
+  --shadow-overlay: var(--ev-shadow-overlay);
+
+  --font-sans: var(--ev-font-latin), system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-devanagari: var(--ev-font-devanagari), "Nirmala UI", "Mangal", sans-serif;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 375px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  --ev-font-latin: "Inter Variable";
+  --ev-font-devanagari: "Noto Sans Devanagari Variable";
+}
+
+html {
+  background: var(--ev-surface-page);
+  color: var(--ev-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+:lang(hi) {
+  font-family: var(--font-devanagari);
+  line-height: 1.75;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ev-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

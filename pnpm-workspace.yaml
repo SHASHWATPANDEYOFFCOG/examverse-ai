@@ -1,0 +1,7 @@
+packages:
+  - apps/web
+  - packages/*
+  - tests/e2e
+# Supply-chain hygiene: refuse versions published less than 2 days ago (minutes).
+minimumReleaseAge: 2880
+onlyBuiltDependencies: []

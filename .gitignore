@@ -28,3 +28,7 @@ test-results/
 .qodo/
 .DS_Store
 Thumbs.db
+
+# TypeScript / Next generated
+*.tsbuildinfo
+next-env.d.ts

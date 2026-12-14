@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "@examverse/ui/tokens.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/noto-sans-devanagari/wght.css";
+
+/* Scan the shared component package for class names. */
+@source "../../../../packages/ui/src";

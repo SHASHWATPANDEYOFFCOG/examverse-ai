@@ -1,11 +1,19 @@
 # ExamVerse AI — Progress
 
-Last updated: 14 December 2026 · Branch: `milestone/0-specification`
+Last updated: 15 December 2026 · Branch: `milestone/1-foundation`
+
+## Owner approvals (verbatim)
+
+| Date | Message | Meaning recorded |
+| --- | --- | --- |
+| 14 Dec 2026 | "i approved all" | Milestone 0 approved; every default in Q1–Q11 accepted, including the **written approval for Q3** (ClamAV GPL-2.0 as a separate unmodified container, python-bidi LGPL via PaddleOCR, TableFormer weights CDLA-Permissive-2.0) |
+| 15 Dec 2026 | "continue till all milestone are not complete" | Standing approval to run Milestones 1–8 back to back. Each milestone still ends with `/verify`, spec-auditor and `/milestone-report`, but work continues without waiting. Pushing, deploying, deleting data and legal decisions still need the owner |
 
 ## Current state
 
-**Milestone 0 (Specification) — drafts written, awaiting owner review.** No application code exists. Nothing has been
-installed, built, deployed or pushed.
+**Milestone 1 (Foundation) — in progress.** Backend done and committed (`0c8bc4b`): 93 tests (34 unit, 59
+integration on real PostgreSQL 18.7), 90% branch coverage, ruff/mypy strict/import-linter clean. Web app, CI,
+Compose and documentation updates in progress.
 
 ## Done in Milestone 0
 
@@ -30,8 +38,9 @@ installed, built, deployed or pushed.
 
 ## Next
 
-Milestone 1 — Foundation (`ROADMAP.md`), **only after** the owner replies "Approved: start Milestone 1".
-Before M1 the development machine needs: Docker (Q2) and uv; ideally the repo moved outside OneDrive (Q7).
+Finish Milestone 1 (web app, API client, CI, Compose, docs), then Milestones 2–8 under the standing approval.
+Machine limits: no Docker/WSL (Q2 — owner action: install), repo still in OneDrive (Q7 — owner moves it between
+sessions; OneDrive locked `.venv` once during M1).
 
 ## Open questions for the owner
 

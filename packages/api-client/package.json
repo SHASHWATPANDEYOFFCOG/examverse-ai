@@ -1,0 +1,21 @@
+{
+  "name": "@examverse/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ./openapi.json -o ./src/schema.d.ts",
+    "check-fresh": "openapi-typescript ./openapi.json -o ./src/schema.check.d.ts && node -e \"const f=require('fs');const a=f.readFileSync('src/schema.d.ts','utf8'),b=f.readFileSync('src/schema.check.d.ts','utf8');f.unlinkSync('src/schema.check.d.ts');if(a!==b){console.error('schema.d.ts is stale: run pnpm api-client:generate');process.exit(1)}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3"
+  }
+}
