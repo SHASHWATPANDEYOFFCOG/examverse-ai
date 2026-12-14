@@ -30,7 +30,7 @@ const buttonStyles = cva(
         primary: "bg-primary-solid text-on-primary hover:bg-primary-deep",
         secondary: "border border-primary bg-content text-primary hover:bg-soft",
         tertiary: "text-primary underline-offset-4 hover:underline",
-        danger: "bg-error text-white hover:opacity-90",
+        danger: "bg-error text-on-error hover:opacity-90",
       },
       size: {
         sm: "min-h-9 px-3 text-sm",
@@ -226,7 +226,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
   return (
     <div className="flex flex-col items-start gap-2 border-y border-border py-8">
       <p className="text-lg font-semibold text-text">{title}</p>
-      {children ? <div className="max-w-prose text-muted">{children}</div> : null}
+      {children ? <div className="max-w-prose text-muted-page">{children}</div> : null}
       {action}
     </div>
   );

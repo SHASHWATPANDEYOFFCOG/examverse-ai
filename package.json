@@ -2,7 +2,9 @@
   "name": "examverse",
   "private": true,
   "packageManager": "pnpm@12.29.0",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "format": "prettier --write \"apps/web/**/*.{ts,tsx,mjs,css,json}\" \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{json,ts}\"",
     "format:check": "prettier --check \"apps/web/**/*.{ts,tsx,mjs,css,json}\" \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{json,ts}\"",
@@ -12,10 +14,9 @@
     "build": "pnpm --filter @examverse/web build",
     "api-client:generate": "pnpm --filter @examverse/api-client generate",
     "licences": "node scripts/licence-scan-npm.mjs",
-    "e2e": "pnpm --filter @examverse/e2e test"
+    "e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {
-    "prettier": "3.10.2",
-    "license-checker-rseidelsohn": "5.0.1"
+    "prettier": "3.10.2"
   }
 }

@@ -39,7 +39,7 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | @tanstack/react-query | 5.108.7 | MIT | PASS | |
 | react-hook-form | 7.93.0 | MIT | PASS | |
 | zod | 4.6.7 | MIT | PASS | |
-| @hookform/resolvers | 7.0.16 | MIT | PASS | |
+| @hookform/resolvers | 7.0.13 | MIT | PASS | Installed version (7.0.16 is younger than the 2-day `minimumReleaseAge`) |
 | recharts | 3.11.3 | MIT | PASS | Needs `react-is` peer |
 | katex | 0.19.1 | MIT | PASS | `trust: false`, MathML output |
 | motion | 15.0.2 | MIT | PASS | Confirmed current name of Framer Motion (same repo) |
@@ -51,10 +51,23 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | @testing-library/react | 16.3.3 | MIT | PASS (dev) | |
 | @playwright/test | 1.66.0 | Apache-2.0 | PASS (dev) | |
 | @axe-core/playwright, axe-core | 4.14.1 | MPL-2.0 | PASS (dev, unmodified) | |
-| eslint / typescript-eslint / eslint-config-next | 10.17.0 / 8.75.0 / 16.5.1 | MIT | PASS (dev) | |
-| prettier | 3.10.3 | MIT | PASS (dev) | |
+| eslint / typescript-eslint / eslint-config-next | 9.39.5 / 8.75.0 / 16.5.1 | MIT | PASS (dev) | ESLint 9: eslint-config-next 16.5.1's React plugins do not support ESLint 10 yet (checked 2026-12-15) |
+| prettier | 3.10.2 | MIT | PASS (dev) | 3.10.3 blocked by `minimumReleaseAge` at install time |
 | license-checker-rseidelsohn | 5.0.1 | BSD-3-Clause | PASS (dev) | CI licence scan for npm; needs Node ≥ 24 |
 | Fonts: Inter, Noto Sans Devanagari | — | OFL-1.1 | PASS | OFL is permissive for embedding/self-hosting; record in ADR-018 (not on the literal allow-list) |
+| @fontsource-variable/inter, @fontsource-variable/noto-sans-devanagari | 5.3.2 | OFL-1.1 (fonts), MIT (package) | PASS | Self-hosted fonts, no third-party font CDN |
+| @radix-ui/react-slot | 1.5.3 | MIT | PASS | `asChild` on Button |
+| class-variance-authority | 0.7.1 | Apache-2.0 | PASS | Variant styling in packages/ui |
+| clsx / tailwind-merge | 2.1.1 / 3.7.3 | MIT | PASS | `cn()` helper |
+| server-only | 0.0.1 | MIT | PASS | Build error if server modules are imported client-side |
+| jsdom | 31.2.0 | MIT | PASS (dev) | Vitest DOM; wants Node ≥ 24.15 (local 24.14 works; CI uses current 24 LTS) |
+| @vitejs/plugin-react | 6.3.1 | MIT | PASS (dev) | |
+| @testing-library/jest-dom / user-event | 8.0.0 / 14.6.15 | MIT | PASS (dev) | |
+| caniuse-lite (via next) | 1.0.30001833 | CC-BY-4.0 | PASS (data, attribution) | Allow-listed in `scripts/licence-allowlist.json` |
+| lightningcss (via tailwind) | 1.33.0 | MPL-2.0 | PASS (build-time, unmodified) | Allow-listed |
+| **sharp / @img/sharp-*** (optional dep of next) | 0.35.6 | Apache-2.0 **AND LGPL-3.0-or-later** (libvips binary) | NEEDS APPROVAL → **removed** | Only used by `next/image` optimisation, which ExamVerse does not use (`images.unoptimized: true`); removed with a pnpm override so it is not installed or shipped. Same reasoning as psycopg below |
+
+The npm licence gate is `pnpm licences` (`scripts/licence-scan-npm.mjs`): permissive licences pass; GPL/AGPL/SSPL/RSAL/FSL/BUSL and similar fail when they ship; anything else needs an entry with a reason in `scripts/licence-allowlist.json`.
 
 ## 3. Backend and workers (PyPI)
 

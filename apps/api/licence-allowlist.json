@@ -1,0 +1,8 @@
+{
+  "$comment": "Python packages outside the permissive set, with the reason they are acceptable. Reviewed 2026-12-15.",
+  "entries": [
+    { "package": "certifi", "licence": "MPL-2.0", "scope": "prod", "reason": "CA bundle used unmodified (file-level copyleft only applies to modified files); source available upstream.", "approval": "not-required" },
+    { "package": "hypothesis", "licence": "MPL-2.0", "scope": "dev", "reason": "Property-based testing, test-only, unmodified.", "approval": "not-required" },
+    { "package": "pathspec", "licence": "MPL-2.0", "scope": "dev", "reason": "Used by dev tooling, unmodified, not shipped.", "approval": "not-required" }
+  ]
+}

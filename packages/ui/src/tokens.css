@@ -20,6 +20,7 @@
   --ev-text-muted: #657487; /* on surface-content only */
   --ev-text-muted-page: #5c6a7c;
   --ev-error: #b64242;
+  --ev-on-error: #ffffff; /* label on error fill (danger button) */
   --ev-warning: #c28a2d; /* fill/icon only */
   --ev-warning-text: #8a5a12;
   --ev-border-default: #d5dbe2;
@@ -46,6 +47,8 @@
     --ev-text-muted: #a7b3c2;
     --ev-text-muted-page: #a7b3c2;
     --ev-error: #f08a8a;
+    --ev-on-error: #1a0b0b;
+    --ev-on-error: #1a0b0b;
     --ev-warning: #e6b562;
     --ev-warning-text: #e6b562;
     --ev-border-default: #2a3a4e;
@@ -72,6 +75,7 @@
   --ev-text-muted: #a7b3c2;
   --ev-text-muted-page: #a7b3c2;
   --ev-error: #f08a8a;
+  --ev-on-error: #1a0b0b;
   --ev-warning: #e6b562;
   --ev-warning-text: #e6b562;
   --ev-border-default: #2a3a4e;
@@ -94,6 +98,7 @@
   --color-accent: var(--ev-accent);
   --color-accent-text: var(--ev-accent-text);
   --color-on-accent: var(--ev-on-accent);
+  --color-on-error: var(--ev-on-error);
   --color-success: var(--ev-success);
   --color-soft: var(--ev-neutral-soft);
   --color-text: var(--ev-text);

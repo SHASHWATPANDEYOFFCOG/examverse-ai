@@ -115,6 +115,8 @@ def rate_limit(bucket: str, limit: int, window_seconds: int) -> Callable[[Reques
     """Dependency factory: limit per client IP for one bucket."""
 
     async def _dep(request: Request) -> None:
-        await get_limiter().check(bucket, client_ip(request), limit, window_seconds)
+        await get_limiter().check(
+            bucket, client_ip(request), limit * get_settings().rate_limit_multiplier, window_seconds
+        )
 
     return _dep

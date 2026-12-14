@@ -36,6 +36,12 @@ function TotpSetup({ me }: { me: Me }) {
   if (me.user.totp_enabled) {
     return (
       <Panel title="Two-step sign-in">
+        {confirm.isSuccess ? (
+          <div className="mb-3">
+            {/* Shown after the switch to the "on" view so the confirmation is still seen and announced. */}
+            <Banner tone="success" title="Two-step sign-in is on." />
+          </div>
+        ) : null}
         <StatusLabel status="ok">On</StatusLabel>
         <p className="mt-3">Each sign-in asks for a code from your authenticator app.</p>
       </Panel>
@@ -96,7 +102,6 @@ function TotpSetup({ me }: { me: Me }) {
             </Button>
           </form>
         )}
-        {confirm.isSuccess ? <Banner tone="success" title="Two-step sign-in is on." /> : null}
       </div>
     </Panel>
   );

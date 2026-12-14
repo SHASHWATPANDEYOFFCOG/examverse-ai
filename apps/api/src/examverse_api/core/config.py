@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # Login protection
     login_max_failures: int = 5
     login_lockout_base_seconds: int = 30
+    # Scales every per-IP rate limit. Only the local end-to-end stack raises it (many accounts from one IP);
+    # it must stay 1 outside development and test.
+    rate_limit_multiplier: int = Field(default=1, ge=1, le=1000)
 
     # Observability
     otel_exporter_otlp_endpoint: str | None = None
@@ -77,6 +80,8 @@ class Settings(BaseSettings):
                 raise ValueError("production origins must be https")
             if self.jwt_key_id.startswith("dev"):
                 raise ValueError("production must not use a development signing key id")
+        if not self.is_dev_like and self.rate_limit_multiplier != 1:
+            raise ValueError("rate_limit_multiplier must be 1 outside development and test")
         return self
 
     @property

@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@examverse/ui", "@examverse/api-client"],
+  // No next/image optimisation: nothing needs it, it removes the /_next/image endpoint, and it lets us drop sharp
+  // (libvips, LGPL-3.0) from the install (pnpm override in pnpm-workspace.yaml; DEPENDENCY_REGISTER §2).
+  images: { unoptimized: true },
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${API_ORIGIN}/api/v1/:path*` }];
   },

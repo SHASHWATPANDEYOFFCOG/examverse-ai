@@ -1,0 +1,75 @@
+{
+  "$comment": "Licences outside the permissive set need an entry here with a reason. 'approval' names the owner decision (PROGRESS.md) or 'not-required' with the reason. Reviewed 2026-12-15.",
+  "entries": [
+    {
+      "package": "@fontsource-variable/inter",
+      "licence": "OFL-1.1",
+      "scope": "prod",
+      "reason": "Font files served unmodified; OFL permits bundling and use in web pages. Licence text kept in node_modules and listed in DEPENDENCY_REGISTER.",
+      "approval": "not-required"
+    },
+    {
+      "package": "@fontsource-variable/noto-sans-devanagari",
+      "licence": "OFL-1.1",
+      "scope": "prod",
+      "reason": "As above (Noto fonts, OFL-1.1).",
+      "approval": "not-required"
+    },
+    {
+      "package": "caniuse-lite",
+      "licence": "CC-BY-4.0",
+      "scope": "prod",
+      "reason": "Browser-support data used by Next's build tooling; attribution in DEPENDENCY_REGISTER.",
+      "approval": "not-required"
+    },
+    {
+      "package": "axe-core",
+      "licence": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Accessibility test engine, test-only, unmodified (file-level copyleft only applies to modified files).",
+      "approval": "not-required"
+    },
+    {
+      "package": "@axe-core/playwright",
+      "licence": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Test-only, unmodified.",
+      "approval": "not-required"
+    },
+    {
+      "package": "lightningcss",
+      "licence": "MPL-2.0",
+      "scope": "dev",
+      "reason": "CSS compiler used by Tailwind at build time, unmodified; not shipped.",
+      "approval": "not-required"
+    },
+    {
+      "package": "lightningcss-*",
+      "licence": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Platform binaries of lightningcss.",
+      "approval": "not-required"
+    },
+    {
+      "package": "argparse",
+      "licence": "Python-2.0",
+      "scope": "dev",
+      "reason": "Permissive PSF licence; ESLint dependency, dev only.",
+      "approval": "not-required"
+    },
+    {
+      "package": "spdx-exceptions",
+      "licence": "CC-BY-3.0",
+      "scope": "dev",
+      "reason": "SPDX data used by lint tooling, dev only.",
+      "approval": "not-required"
+    },
+    {
+      "package": "spdx-ranges",
+      "licence": "(MIT AND CC-BY-3.0)",
+      "scope": "dev",
+      "reason": "SPDX data used by lint tooling, dev only.",
+      "approval": "not-required"
+    }
+  ]
+}

@@ -212,3 +212,7 @@ def test_production_settings_guards() -> None:
         Settings(environment="production", jwt_key_id="dev-1", allowed_origins=["https://x"])
     with pytest.raises(ValueError, match="cookie_secure"):
         Settings(environment="production", jwt_key_id="p", cookie_secure=False, allowed_origins=["https://x"])
+    for env in ("staging", "production"):
+        with pytest.raises(ValueError, match="rate_limit_multiplier"):
+            Settings(environment=env, jwt_key_id="p", allowed_origins=["https://x"], rate_limit_multiplier=50)
+    assert Settings(environment="test", rate_limit_multiplier=50).rate_limit_multiplier == 50
