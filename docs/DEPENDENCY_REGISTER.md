@@ -107,6 +107,7 @@ The npm licence gate is `pnpm licences` (`scripts/licence-scan-npm.mjs`): permis
 | imagehash | 5.0.3 | BSD-2 | PASS | Diagram perceptual hash |
 | structlog | 26.1.0 | MIT OR Apache-2.0 | PASS | |
 | opentelemetry-sdk / -instrumentation-fastapi | 1.46.1 / 0.67b1 | Apache-2.0 | PASS | |
+| opentelemetry-exporter-otlp-proto-http | 1.46.1 | Apache-2.0 | PASS (checked 15 Dec 2026, PyPI + OSV: no advisories) | Pulls opentelemetry-proto, -exporter-otlp-proto-common (Apache-2.0), protobuf 7.37.0 (BSD-3-Clause), googleapis-common-protos 1.76.0 (Apache-2.0), requests 2.34.2 (Apache-2.0), urllib3 (MIT), charset-normalizer (MIT), idna (BSD-3-Clause). Used only when an OTLP endpoint is configured |
 | sentry-sdk | 3.1.0 | MIT | PASS | |
 | prometheus-client | 0.26.0 | Apache-2.0 AND BSD-2 | PASS | |
 | httpx / tenacity | 0.29.0 / 9.2.1 | BSD-3 / Apache-2.0 | PASS | |

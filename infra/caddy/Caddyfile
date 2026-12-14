@@ -29,8 +29,19 @@
 	}
 
 	header -Server
+	# Access log without secrets or unnecessary personal data (spec J5): guardian-consent tokens live in the path,
+	# query strings can carry emails, a Referer can repeat either, and full client IPs are personal data.
+	# Caddy already redacts Cookie, Set-Cookie and Authorization unless log_credentials is set (it is not).
 	log {
 		output stdout
-		format json
+		format filter {
+			wrap json
+			request>uri regexp "^(/api/v1/consent/guardian/|/guardian/consent/)[^?]*(?:\?.*)?$|(\?).*$" "${1}${2}[redacted]"
+			request>remote_ip ip_mask 16 32
+			request>client_ip ip_mask 16 32
+			request>headers>User-Agent delete
+			request>headers>Referer delete
+			resp_headers>Location delete
+		}
 	}
 }

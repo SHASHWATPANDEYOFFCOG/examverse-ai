@@ -17,6 +17,29 @@ log = structlog.get_logger("examverse.access")
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 
 
+# Static router prefixes only: a prefix recovered from a real path is logged only if it is one of these.
+KNOWN_PREFIXES = frozenset({"", "/api/v1"})
+
+
+def route_template(scope: Scope) -> str:
+    """The matched route's template (`/consent/guardian/{token}`), never the raw path: paths can carry secrets
+    (guardian tokens) and query strings personal data. Unmatched requests are logged as such."""
+    route = scope.get("route")
+    template = getattr(route, "path_format", None) or getattr(route, "path", None)
+    if not isinstance(template, str):
+        return "(unmatched)"
+    # Nested routers report the template relative to their own prefix. Recover the prefix (which has no parameters)
+    # by formatting the template with the matched values and taking what precedes it in the real path. On any
+    # mismatch the bare template is logged: never the raw path.
+    path = scope.get("path", "")
+    try:
+        concrete = template.format(**{k: str(v) for k, v in (scope.get("path_params") or {}).items()})
+    except (KeyError, IndexError, ValueError):
+        return template
+    prefix = path[: len(path) - len(concrete)] if isinstance(path, str) and path.endswith(concrete) else None
+    return prefix + template if prefix in KNOWN_PREFIXES else template
+
+
 class RequestContextMiddleware:
     def __init__(self, app: ASGIApp, *, hsts: bool) -> None:
         self.app = app
@@ -58,7 +81,7 @@ class RequestContextMiddleware:
             log.info(
                 "request",
                 method=scope.get("method"),
-                path=scope.get("path"),
+                route=route_template(scope),
                 status=status_holder["status"],
                 duration_ms=round((time.perf_counter() - started) * 1000, 1),
             )

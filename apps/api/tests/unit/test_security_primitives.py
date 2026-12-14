@@ -240,3 +240,27 @@ def test_production_settings_guards() -> None:
         with pytest.raises(ValueError, match="rate_limit_multiplier"):
             Settings(environment=env, jwt_key_id="p", allowed_origins=["https://x"], rate_limit_multiplier=50)
     assert Settings(environment="test", rate_limit_multiplier=50).rate_limit_multiplier == 50
+
+
+def test_exception_logs_have_no_frame_locals_and_scrub_quoted_values(capsys: pytest.CaptureFixture[str]) -> None:
+    import structlog
+
+    from examverse_api.core.logging import configure_logging
+
+    configure_logging("test")
+
+    def failing_signup() -> None:
+        password = "hunter2-very-secret"  # a local that must never reach the log
+        raise RuntimeError(
+            f"duplicate key: Key (email)=(private.person@example.test) already exists; phone 9876543210 {len(password)}"
+        )
+
+    try:
+        failing_signup()
+    except RuntimeError:
+        structlog.get_logger("test").exception("boom")
+    out = capsys.readouterr().out
+    assert "boom" in out and "RuntimeError" in out and "failing_signup" in out
+    for forbidden in ("hunter2-very-secret", "private.person", "example.test", "9876543210", '"locals"'):
+        assert forbidden not in out, forbidden
+    assert "Key (email)=([redacted])" in out

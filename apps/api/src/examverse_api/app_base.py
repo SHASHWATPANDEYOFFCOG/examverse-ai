@@ -1,5 +1,6 @@
 """Shared FastAPI construction for both pool roles: logging, lifespan (database), global CSRF dependency, error
-handlers, security-header middleware. Feature routers are added by `main` (api role) or `app_exam` (exam role)."""
+handlers, security-header middleware and tracing (off unless configured). Feature routers are added by `main`
+(api role) or `app_exam` (exam role)."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from examverse_api.core.db import Database
 from examverse_api.core.errors import install_error_handlers
 from examverse_api.core.logging import configure_logging
 from examverse_api.core.middleware import RequestContextMiddleware
+from examverse_api.core.telemetry import configure_tracing
 from examverse_api.platform.notifications import DevMailer, Mailer, UnconfiguredMailer
 
 API_PREFIX = "/api/v1"
@@ -35,6 +37,8 @@ def base_app(settings: Settings) -> FastAPI:
             yield
         finally:
             await db.dispose()
+            if app.state.tracer_provider is not None:
+                app.state.tracer_provider.shutdown()
 
     show_docs = settings.is_dev_like and settings.api_role == "api"
     app = FastAPI(
@@ -51,4 +55,5 @@ def base_app(settings: Settings) -> FastAPI:
     app.state.mailer = _mailer(settings)
     install_error_handlers(app)
     app.add_middleware(RequestContextMiddleware, hsts=settings.cookie_secure and not settings.is_dev_like)
+    app.state.tracer_provider = configure_tracing(app, settings)
     return app

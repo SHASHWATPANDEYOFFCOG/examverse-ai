@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from examverse_api.core.middleware import route_template
 from examverse_api.core.request_context import current_request_id
 
 log = structlog.get_logger("examverse.errors")
@@ -101,5 +102,5 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
-        log.exception("unhandled_exception", path=request.url.path, error_type=type(exc).__name__)
+        log.exception("unhandled_exception", route=route_template(request.scope), error_type=type(exc).__name__)
         return problem_response(500, "internal_error", instance=request.url.path)

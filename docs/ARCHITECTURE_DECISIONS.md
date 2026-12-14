@@ -220,3 +220,26 @@ temporary PostgreSQL cluster running (seen once during development).
 keys, seeds one ADMIN account and enables under-18 registration, then runs Playwright as its child and always stops
 the cluster. The child receives no `EXAMVERSE_*` secrets. `rate_limit_multiplier` (validated to be 1 outside
 development/test) lets many test accounts register from one IP.
+
+## ADR-030 Logs and traces record route templates, never raw URLs or frame locals
+**Status:** Accepted (M1)
+**Context.** Writing the tracing hook exposed three leaks of the kind spec J5 forbids:
+- The API access log wrote raw paths, so the guardian-consent token in `/consent/guardian/{token}` reached the logs.
+- `structlog.processors.dict_tracebacks` shows frame locals by default, so any unhandled exception would have
+  written passwords, tokens and request bodies.
+- Caddy's JSON access log records the full URI, client IP, User-Agent and Referer.
+**Decision.**
+- API logs and spans use the matched route template (`/api/v1/consent/guardian/{token}`). Unmatched requests are
+  logged as `(unmatched)`.
+- Tracebacks are logged without locals. Exception messages are scrubbed of quoted key values (`Key (email)=(…)`),
+  email addresses and long digit runs. The same scrubbing applies to span exception events.
+- Tracing is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Export runs on a background thread
+  (BatchSpanProcessor), so it never blocks a request, including on the exam pool. Spans are sanitised at the export
+  boundary: raw URL, query, client-address and user-agent attributes are replaced. Health probes are not traced.
+- Caddy logs through a filter: token paths and query strings are redacted, IPs are masked to /16 (IPv4) and /32
+  (IPv6), and User-Agent, Referer and Location are dropped. Checked with Caddy 2.11.9 on 15 Dec 2026.
+- A failed `/auth/refresh` clears the access and refresh cookies but keeps the CSRF cookie. Deleting it raced
+  in-flight writes from signed-out pages: email verification failed intermittently with 403 in E2E.
+**Tests.** `tests/unit/test_telemetry.py` (spans and logs on routes carrying a token, an email, an IP and a user agent),
+`test_exception_logs_have_no_frame_locals_and_scrub_quoted_values`, `test_failed_refresh_keeps_the_csrf_cookie`.
+

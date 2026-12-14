@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 from collections.abc import MutableMapping
 from typing import Any
 
 import structlog
+from structlog.tracebacks import ExceptionDictTransformer
 
 from examverse_api.core.request_context import current_request_id
 
@@ -40,6 +42,32 @@ def redact(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapp
     return event_dict
 
 
+# Exception messages can quote data: database errors repeat row values ("Key (email)=(a@b.example) already exists").
+_KEY_VALUE = re.compile(r"(Key \([^)]*\))=\((.*?)\)")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_LONG_DIGITS = re.compile(r"\d{10,}")
+
+# Tracebacks without frame locals: locals hold passwords, tokens and request bodies. structlog shows them by default.
+_tracebacks = structlog.processors.ExceptionRenderer(ExceptionDictTransformer(show_locals=False))
+
+
+def scrub_message(text: str) -> str:
+    text = _KEY_VALUE.sub(r"\1=([redacted])", text)
+    text = _EMAIL.sub("[email]", text)
+    return _LONG_DIGITS.sub("[number]", text)
+
+
+def scrub_exceptions(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+    for exc in event_dict.get("exception") or []:
+        if isinstance(exc, dict):
+            if isinstance(exc.get("exc_value"), str):
+                exc["exc_value"] = scrub_message(exc["exc_value"])
+            for frame in exc.get("frames") or []:
+                if isinstance(frame, dict):
+                    frame.pop("locals", None)
+    return event_dict
+
+
 def add_request_id(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
     rid = current_request_id()
     if rid:
@@ -56,7 +84,8 @@ def configure_logging(service: str, level: str = "INFO") -> None:
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             add_request_id,
             redact,
-            structlog.processors.dict_tracebacks,
+            _tracebacks,
+            scrub_exceptions,
             structlog.processors.EventRenamer("message"),
             structlog.processors.JSONRenderer(),
         ],
