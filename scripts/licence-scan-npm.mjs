@@ -29,6 +29,9 @@ const PERMISSIVE = new Set([
 const DENIED = /^(AGPL|GPL|SSPL|RSAL|FSL|BUSL|BSL-1\.1|Elastic|Commons-Clause|CPAL|OSL|EUPL)/i;
 
 function list(prodOnly) {
+  // Tests feed seeded package lists ({ prod, all } in `pnpm licenses list --json` shape) instead of the workspace.
+  const fixture = process.env.LICENCE_SCAN_FIXTURE;
+  if (fixture) return JSON.parse(readFileSync(fixture, "utf8"))[prodOnly ? "prod" : "all"];
   // Constant command line (no user input), run through the shell so the pnpm .cmd shim works on Windows.
   const out = execSync(`pnpm -r licenses list --json${prodOnly ? " --prod" : ""}`, {
     cwd: root,

@@ -20,6 +20,9 @@ env:
   UV_VERSION: "0.13.15"
   PNPM_VERSION: "12.29.0"
   GITLEAKS_VERSION: "8.30.1"
+  # From the release's gitleaks_8.30.1_checksums.txt (checked 2026-12-15); change together with the version.
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  PIP_AUDIT_VERSION: "2.10.1"
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
@@ -32,6 +35,7 @@ jobs:
       - name: gitleaks (MIT) over the full history
         run: |
           curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum --check --strict
           tar -xzf gitleaks.tgz gitleaks
           ./gitleaks git --redact --no-banner --exit-code 1 .
 
@@ -71,6 +75,10 @@ jobs:
       - run: uv run pytest tests/integration -q -rs --cov --cov-report=term
       - name: Python licence gate
         run: uv run python scripts/licence_scan.py
+      - name: Known vulnerabilities in shipped Python dependencies (pip-audit, Apache-2.0)
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/api-reqs.txt"
+          uvx --from "pip-audit==${PIP_AUDIT_VERSION}" pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/api-reqs.txt"
 
   frontend:
     name: Web (format, lint, types, tests, build, budgets, licences)
@@ -92,7 +100,9 @@ jobs:
         run: pnpm --filter @examverse/api-client check-fresh
       - run: pnpm build
       - run: pnpm --filter @examverse/web budget
-      - run: pnpm licences
+      - run: pnpm licence-scan
+      - name: Known vulnerabilities in shipped npm dependencies
+        run: pnpm audit --prod --audit-level high
       - run: python scripts/contrast.py
       - run: node scripts/validate-compose.mjs
 

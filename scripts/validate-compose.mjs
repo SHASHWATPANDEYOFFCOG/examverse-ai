@@ -20,6 +20,9 @@ const doc = yaml.load(readFileSync(composePath, "utf8"));
 const envExample = readFileSync(join(root, ".env.example"), "utf8");
 const documented = new Set([...envExample.matchAll(/^#?\s*([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]));
 
+const openapi = JSON.parse(readFileSync(join(root, "packages", "api-client", "openapi.json"), "utf8"));
+const apiPaths = new Set(Object.keys(openapi.paths ?? {}));
+
 const errors = [];
 const err = (m) => errors.push(m);
 const SECRETISH = /(PASSWORD|SECRET|_KEY|TOKEN|PEM)/;
@@ -57,11 +60,22 @@ for (const [name, svc] of Object.entries(services)) {
     if (!(svc.cap_drop ?? []).includes("ALL")) err(`${name}: must drop all capabilities`);
   }
   if (HEALTH.includes(name) && !svc.healthcheck) err(`${name}: needs a healthcheck`);
+  // An HTTP healthcheck against the API must name a route the API actually serves, or the service never becomes
+  // healthy and everything that depends on it never starts.
+  for (const m of JSON.stringify(svc.healthcheck?.test ?? "").matchAll(/http:\/\/127\.0\.0\.1:8000(\/[^'"\s]*)/g))
+    if (!apiPaths.has(m[1])) err(`${name}: healthcheck path ${m[1]} is not an API route`);
 }
 
 const raw = readFileSync(composePath, "utf8");
 for (const m of raw.matchAll(/\$\{([A-Z][A-Z0-9_]*)/g))
   if (!documented.has(m[1])) err(`\${${m[1]}} is not documented in .env.example`);
+
+const apiDockerfile = readFileSync(join(root, "apps/api/Dockerfile"), "utf8");
+// uvicorn's own access log writes raw paths, queries and client IPs (guardian tokens, searched emails): ADR-030.
+if (!/^CMD .*"--no-access-log"/m.test(apiDockerfile)) err("apps/api/Dockerfile: uvicorn must run with --no-access-log");
+// The image must not fall back to development settings (dev mailbox, stub guardian verifier) when a deploy forgets.
+if (!/^ENV .*\bEXAMVERSE_ENVIRONMENT=production\b/m.test(apiDockerfile))
+  err("apps/api/Dockerfile: must default EXAMVERSE_ENVIRONMENT to production");
 
 for (const df of ["apps/api/Dockerfile", "apps/web/Dockerfile"]) {
   const text = readFileSync(join(root, df), "utf8");

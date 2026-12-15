@@ -10,10 +10,11 @@
     "format:check": "prettier --check \"apps/web/**/*.{ts,tsx,mjs,css,json}\" \"packages/*/src/**/*.{ts,tsx,css}\" \"packages/*/*.{json,ts}\"",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --filter \"!@examverse/e2e\" --if-present test",
+    "test": "pnpm -r --filter \"!@examverse/e2e\" --if-present test && pnpm test:scripts",
+    "test:scripts": "node --test \"scripts/__tests__/*.test.mjs\"",
     "build": "pnpm --filter @examverse/web build",
     "api-client:generate": "pnpm --filter @examverse/api-client generate",
-    "licences": "node scripts/licence-scan-npm.mjs",
+    "licence-scan": "node scripts/licence-scan-npm.mjs",
     "e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {
