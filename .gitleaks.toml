@@ -3,8 +3,6 @@
 useDefault = true
 
 [[allowlists]]
-description = "Reviewed 2026-12-15: a rules file in the first commit says 'S3-compatible object storage'; generic-api-key matched the phrase, not a secret."
-condition = "AND"
-commits = ["e83c572e56e128bf804e0e8daa230a7c0a375960"]
+description = "Reviewed 2026-12-16: the stack line in docs/PROJECT_RULES.md ('Valkey, S3-compatible object storage') matches generic-api-key on the word 'Valkey'; it is prose, not a secret."
 regexTarget = "line"
-regexes = ['''S3-compatible object storage''']
+regexes = ['''Data: PostgreSQL 17\+ with pgvector 0\.8\+, Valkey, S3-compatible object storage \(managed in prod\)''']
