@@ -115,7 +115,7 @@ export function RichText({ source, lang, className }: { source: string; lang?: s
   const normalised = source.replace(/\r\n?/g, "\n");
   return (
     <div lang={lang} className={className ?? "flex flex-col gap-3"}>
-      {blocks(normalised).flatMap((b, i) => {
+      {blocks(normalised).flatMap<ReactNode>((b, i) => {
         if (b.kind === "code")
           return [
             <pre key={i} className="overflow-x-auto rounded-sm border border-border bg-soft p-3 font-mono text-sm">
