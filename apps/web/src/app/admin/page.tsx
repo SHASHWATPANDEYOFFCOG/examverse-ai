@@ -1,23 +1,17 @@
 "use client";
 
-import { Banner, Button, ErrorState, Skeleton, StatusLabel } from "@examverse/ui";
+import { Banner, Button, ErrorState, StatusLabel } from "@examverse/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { AdminShell } from "@/components/admin-shell";
-import { Panel } from "@/components/forms";
-import { api, ApiError, call, errorMessage } from "@/lib/api";
+import { OfflineNotice, Panel } from "@/components/forms";
+import { QueryState } from "@/components/query-state";
+import { useOnline } from "@/components/shell";
+import { api, call, errorMessage } from "@/lib/api";
 
 function Flags() {
   const q = useQuery({ queryKey: ["admin-flags"], queryFn: () => call(() => api.GET("/api/v1/admin/feature-flags")) });
-  if (q.isPending) return <Skeleton className="h-24 w-full" />;
-  if (q.isError)
-    return (
-      <ErrorState
-        message={errorMessage(q.error, "Could not load flags.")}
-        requestId={q.error instanceof ApiError ? q.error.problem.request_id : null}
-        onRetry={() => void q.refetch()}
-      />
-    );
+  if (!q.isSuccess) return <QueryState q={q} errorFallback="Could not load flags." skeletonClassName="h-24 w-full" />;
   return (
     <ul className="divide-y divide-border border-y border-border">
       {q.data.data.map((f) => (
@@ -37,13 +31,21 @@ function Flags() {
 }
 
 function ChainCheck() {
+  const online = useOnline();
   const check = useMutation({ mutationFn: () => call(() => api.GET("/api/v1/audit/verify")) });
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm">Recomputes the audit log hash chain to detect edited or deleted entries.</p>
-      <Button variant="secondary" onClick={() => check.mutate()} loading={check.isPending} className="self-start">
+      <Button
+        variant="secondary"
+        onClick={() => check.mutate()}
+        loading={check.isPending}
+        disabled={!online}
+        className="self-start"
+      >
         Check audit log integrity
       </Button>
+      <OfflineNotice />
       {check.isError ? <ErrorState message={errorMessage(check.error, "Check failed to run.")} /> : null}
       {check.data ? (
         check.data.data.ok ? (

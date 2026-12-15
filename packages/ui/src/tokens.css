@@ -168,3 +168,11 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* Controls on a primary surface (the site header) draw their focus ring in the on-primary colour: the default ring
+   is the primary colour itself and would vanish there (WCAG 2.4.7, ≥3:1 against the surface). Both names are set
+   because Tailwind's --color-focus is resolved at :root. */
+.on-primary-surface {
+  --ev-focus: var(--ev-on-primary);
+  --color-focus: var(--ev-on-primary);
+}

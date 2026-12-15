@@ -1,9 +1,16 @@
 import { cn } from "@examverse/ui";
 import type { ReactNode } from "react";
 
-export function PageContainer({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
+/**
+ * `lang` marks a subtree whose text is not in the page language: pages not yet translated render `lang="en"` so a
+ * screen reader set to Hindi reads them with an English voice (WCAG 3.1.2).
+ */
+export function PageContainer({ children, narrow, lang }: { children: ReactNode; narrow?: boolean; lang?: string }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-8 md:px-6 md:py-12", narrow ? "max-w-[560px]" : "max-w-[1200px]")}>
+    <div
+      lang={lang}
+      className={cn("mx-auto w-full px-4 py-8 md:px-6 md:py-12", narrow ? "max-w-[560px]" : "max-w-[1200px]")}
+    >
       {children}
     </div>
   );

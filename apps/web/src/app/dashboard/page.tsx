@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, EmptyState, Field, Input, Select, StatusLabel } from "@examverse/ui";
+import { Banner, EmptyState, Field, Input, Select, StatusLabel, SubmitButton } from "@examverse/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,7 +12,7 @@ import { PageContainer, PageTitle } from "@/components/layout";
 import { RequireUser } from "@/components/require-user";
 import { useOnline } from "@/components/shell";
 import { api, ApiError, call, errorMessage } from "@/lib/api";
-import { useT } from "@/lib/i18n-client";
+import { useFieldError, useT } from "@/lib/i18n-client";
 import type { MessageKey } from "@/lib/messages";
 import type { Me } from "@/lib/session";
 
@@ -23,6 +23,7 @@ const inviteSchema = z.object({
 
 function GuardianInvite() {
   const t = useT();
+  const fe = useFieldError();
   const online = useOnline();
   const [sent, setSent] = useState(false);
   const [formError, setFormError] = useState<{ message: string; requestId?: string | null } | null>(null);
@@ -45,9 +46,9 @@ function GuardianInvite() {
   if (sent) return <Banner tone="success" title={t("guardian.invite.sent")} />;
   return (
     <Panel title={t("guardian.invite.title")}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
-        <Field label={t("guardian.invite.email")} error={formState.errors.contact_email?.message}>
+        <Field label={t("guardian.invite.email")} error={fe(formState.errors.contact_email?.message)}>
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -67,9 +68,9 @@ function GuardianInvite() {
           )}
         </Field>
         <OfflineNotice />
-        <Button type="submit" loading={formState.isSubmitting} disabled={!online}>
+        <SubmitButton loading={formState.isSubmitting} disabled={!online}>
           {t("guardian.invite.submit")}
-        </Button>
+        </SubmitButton>
       </form>
     </Panel>
   );

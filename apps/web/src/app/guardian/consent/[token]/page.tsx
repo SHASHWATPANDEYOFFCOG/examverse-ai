@@ -160,7 +160,7 @@ export default function GuardianConsentPage({ params }: { params: Promise<{ toke
   return (
     <RequireUser roles={["GUARDIAN"]}>
       {() => (
-        <PageContainer narrow>
+        <PageContainer narrow lang="en">
           <PageTitle lead="You are answering as the guardian signed in to this account.">Consent request</PageTitle>
           <ConsentFlow token={token} />
         </PageContainer>

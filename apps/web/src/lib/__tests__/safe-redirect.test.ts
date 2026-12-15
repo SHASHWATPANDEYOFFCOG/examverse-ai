@@ -22,6 +22,12 @@ describe("safeNext", () => {
     "/\n/evil.example",
     "/\r\n/evil.example",
     "javascript:alert(1)",
+    // Dot segments that normalise to a protocol-relative path (security review M1).
+    "/.//evil.example",
+    "/..//evil.example",
+    "/%2e//evil.example",
+    "/./\\evil.example",
+    "/a/..//evil.example/login",
   ])("rejects %j", (input) => {
     expect(safeNext(input)).toBe("/dashboard");
   });

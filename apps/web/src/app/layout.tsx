@@ -39,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   {t("footer.privacy")}
                 </Link>
                 <p>{t("footer.note")}</p>
+                <p>{t("footer.independence")}</p>
               </div>
               <Preferences theme={theme} />
             </div>

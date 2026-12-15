@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, Field, Input } from "@examverse/ui";
+import { Banner, Button, Field, Input, SubmitButton } from "@examverse/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,14 +12,15 @@ import { FormError, OfflineNotice, Panel } from "@/components/forms";
 import { PageContainer, PageTitle } from "@/components/layout";
 import { useOnline } from "@/components/shell";
 import { api, ApiError, call, errorMessage, fieldErrors } from "@/lib/api";
-import { useT } from "@/lib/i18n-client";
+import { useFieldError, useT } from "@/lib/i18n-client";
 
 const schema = z.object({
-  new_password: z.string().min(8, "Use at least 8 characters.").max(128, "Use at most 128 characters."),
+  new_password: z.string().min(8, "validation.min8").max(128, "validation.max128"),
 });
 
 function ResetForm() {
   const t = useT();
+  const fe = useFieldError();
   const online = useOnline();
   const token = useSearchParams().get("token");
   const [done, setDone] = useState(false);
@@ -53,9 +54,13 @@ function ResetForm() {
   });
   return (
     <Panel>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
-        <Field label={t("auth.reset.new")} hint={t("auth.passwordHint")} error={formState.errors.new_password?.message}>
+        <Field
+          label={t("auth.reset.new")}
+          hint={t("auth.passwordHint")}
+          error={fe(formState.errors.new_password?.message)}
+        >
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -68,9 +73,9 @@ function ResetForm() {
           )}
         </Field>
         <OfflineNotice />
-        <Button type="submit" loading={formState.isSubmitting} disabled={!online}>
+        <SubmitButton loading={formState.isSubmitting} disabled={!online}>
           {t("auth.reset.submit")}
-        </Button>
+        </SubmitButton>
       </form>
     </Panel>
   );

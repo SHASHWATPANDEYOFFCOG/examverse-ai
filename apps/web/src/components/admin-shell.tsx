@@ -20,7 +20,7 @@ export function AdminShell({ title, children }: { title: string; children: (me: 
   return (
     <RequireUser roles={["ADMIN", "SUPER_ADMIN"]}>
       {(me) => (
-        <PageContainer>
+        <PageContainer lang="en">
           <nav aria-label="Admin" className="mb-6 flex gap-6 overflow-x-auto border-b border-border">
             {LINKS.map((l) => (
               <Link

@@ -18,3 +18,9 @@ export function useT(): (key: MessageKey) => string {
   const locale = useLocale();
   return (key) => messages[locale][key];
 }
+
+/** Field errors: client-side Zod messages are message keys (translated here); server messages pass through. */
+export function useFieldError(): (message: string | undefined) => string | undefined {
+  const t = useT();
+  return (message) => (message && message in messages.en ? t(message as MessageKey) : message);
+}

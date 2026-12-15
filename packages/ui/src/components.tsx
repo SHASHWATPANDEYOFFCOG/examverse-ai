@@ -146,28 +146,39 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 export function Checkbox({
   label,
   description,
+  error,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; description?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; description?: ReactNode; error?: string | null }) {
   const id = useId();
+  const describedBy = [description ? `${id}-d` : null, error ? `${id}-e` : null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="flex items-start gap-3">
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-1 size-5 shrink-0 accent-[var(--ev-primary-solid)]"
-        aria-describedby={description ? `${id}-d` : undefined}
-        {...props}
-      />
-      <div>
-        <label htmlFor={id} className="text-base text-text">
-          {label}
-        </label>
-        {description ? (
-          <p id={`${id}-d`} className="text-sm text-muted">
-            {description}
-          </p>
-        ) : null}
+    <div className="flex flex-col gap-1">
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          className="mt-1 size-5 shrink-0 accent-[var(--ev-primary-solid)]"
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        />
+        <div>
+          <label htmlFor={id} className="text-base text-text">
+            {label}
+          </label>
+          {description ? (
+            <p id={`${id}-d`} className="text-sm text-muted">
+              {description}
+            </p>
+          ) : null}
+        </div>
       </div>
+      {error ? (
+        <p id={`${id}-e`} className="text-sm text-error" role="alert">
+          <span aria-hidden="true">✕ </span>
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -237,11 +248,16 @@ export function ErrorState({
   message,
   requestId,
   onRetry,
+  retryLabel = "Try again",
+  referenceLabel = "Reference for support",
 }: {
   title?: string;
   message?: string;
   requestId?: string | null;
   onRetry?: () => void;
+  /** Labels default to English; translated pages pass their own. */
+  retryLabel?: string;
+  referenceLabel?: string;
 }) {
   return (
     <Banner
@@ -250,7 +266,7 @@ export function ErrorState({
       action={
         onRetry ? (
           <Button variant="secondary" size="sm" onClick={onRetry}>
-            Try again
+            {retryLabel}
           </Button>
         ) : undefined
       }
@@ -258,7 +274,7 @@ export function ErrorState({
       {message ? <p>{message}</p> : null}
       {requestId ? (
         <p className="mt-1 text-muted">
-          Reference for support: <code className="font-mono">{requestId}</code>
+          {referenceLabel}: <code className="font-mono">{requestId}</code>
         </p>
       ) : null}
     </Banner>

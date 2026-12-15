@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, Checkbox, Field, Input, Select, Skeleton } from "@examverse/ui";
+import { Banner, Checkbox, Field, Input, Select, Skeleton, SubmitButton } from "@examverse/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,13 +13,13 @@ import { PageContainer, PageTitle } from "@/components/layout";
 import { useOnline } from "@/components/shell";
 import { isAdult } from "@/lib/age";
 import { api, ApiError, call, errorMessage, fieldErrors } from "@/lib/api";
-import { useLocale, useT } from "@/lib/i18n-client";
+import { useFieldError, useLocale, useT } from "@/lib/i18n-client";
 
 const schema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(8, "Use at least 8 characters.").max(128, "Use at most 128 characters."),
-  display_name: z.string().trim().min(1, "Enter a name.").max(80, "Use at most 80 characters."),
-  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth."),
+  email: z.string().trim().email("validation.email"),
+  password: z.string().min(8, "validation.min8").max(128, "validation.max128"),
+  display_name: z.string().trim().min(1, "validation.name").max(80, "validation.max80"),
+  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "validation.dob"),
   account_type: z.enum(["STUDENT", "GUARDIAN"]),
   preferred_language: z.enum(["en", "hi"]),
   consent: z.boolean().optional(),
@@ -28,6 +28,7 @@ type Values = z.infer<typeof schema>;
 
 export default function RegisterPage() {
   const t = useT();
+  const fe = useFieldError();
   const locale = useLocale();
   const online = useOnline();
   const [done, setDone] = useState(false);
@@ -60,7 +61,7 @@ export default function RegisterPage() {
     setFormError(null);
     setMinorClosed(false);
     if (adult && !v.consent) {
-      setError("consent", { message: "Accept the privacy notice to create an account." });
+      setError("consent", { message: "validation.consent" }, { shouldFocus: true });
       return;
     }
     const noticeId = notice.data?.data.id;
@@ -108,10 +109,10 @@ export default function RegisterPage() {
     <PageContainer narrow>
       <PageTitle>{t("auth.register.title")}</PageTitle>
       <Panel>
-        <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <form method="post" ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
           {minorClosed ? <Banner tone="warning" title={t("auth.register.minorClosed")} /> : null}
-          <Field label={t("auth.displayName")} error={formState.errors.display_name?.message}>
+          <Field label={t("auth.displayName")} error={fe(formState.errors.display_name?.message)}>
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -122,7 +123,7 @@ export default function RegisterPage() {
               />
             )}
           </Field>
-          <Field label={t("auth.email")} error={formState.errors.email?.message}>
+          <Field label={t("auth.email")} error={fe(formState.errors.email?.message)}>
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -134,7 +135,11 @@ export default function RegisterPage() {
               />
             )}
           </Field>
-          <Field label={t("auth.password")} hint={t("auth.passwordHint")} error={formState.errors.password?.message}>
+          <Field
+            label={t("auth.password")}
+            hint={t("auth.passwordHint")}
+            error={fe(formState.errors.password?.message)}
+          >
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -146,7 +151,7 @@ export default function RegisterPage() {
               />
             )}
           </Field>
-          <Field label={t("auth.dob")} hint={t("auth.dobHint")} error={formState.errors.date_of_birth?.message}>
+          <Field label={t("auth.dob")} hint={t("auth.dobHint")} error={fe(formState.errors.date_of_birth?.message)}>
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -162,7 +167,7 @@ export default function RegisterPage() {
               />
             )}
           </Field>
-          <Field label={t("auth.accountType")} error={formState.errors.account_type?.message}>
+          <Field label={t("auth.accountType")} error={fe(formState.errors.account_type?.message)}>
             {({ id, describedBy }) => (
               <Select id={id} aria-describedby={describedBy} {...register("account_type")}>
                 <option value="STUDENT">{t("auth.accountType.student")}</option>
@@ -194,25 +199,20 @@ export default function RegisterPage() {
                       {t("auth.readNotice")} (v{notice.data.data.version})
                     </Link>
                   }
+                  error={fe(formState.errors.consent?.message)}
                   {...register("consent")}
                 />
-              ) : null}
-              {formState.errors.consent ? (
-                <p className="text-sm text-error" role="alert">
-                  ✕ {formState.errors.consent.message}
-                </p>
               ) : null}
             </div>
           ) : null}
           <OfflineNotice />
-          <Button
-            type="submit"
+          <SubmitButton
             loading={formState.isSubmitting}
             loadingText={t("auth.register.working")}
             disabled={!online || (adult && !notice.data)}
           >
             {t("auth.register.submit")}
-          </Button>
+          </SubmitButton>
           <p className="text-sm">
             {t("auth.register.haveAccount")}{" "}
             <Link href="/login" className="text-primary underline underline-offset-4">

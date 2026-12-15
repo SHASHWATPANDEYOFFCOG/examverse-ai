@@ -102,3 +102,20 @@ describe("axe", () => {
     await expectNoSeriousAxe(container);
   });
 });
+
+describe("Checkbox error", () => {
+  it("ties the error to the box and marks it invalid", () => {
+    render(<Checkbox label="I accept" description="Read the notice" error="Accept to continue." />);
+    const box = screen.getByRole("checkbox", { name: "I accept" });
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription(/^Read the notice\s+Accept to continue\.$/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Accept to continue.");
+  });
+
+  it("is neither invalid nor described by an error when there is none", () => {
+    render(<Checkbox label="I accept" />);
+    const box = screen.getByRole("checkbox", { name: "I accept" });
+    expect(box).not.toHaveAttribute("aria-invalid");
+    expect(box).not.toHaveAttribute("aria-describedby");
+  });
+});

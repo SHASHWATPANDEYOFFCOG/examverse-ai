@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { PageContainer } from "@/components/layout";
+import { OfflineState } from "@/components/query-state";
 import { ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n-client";
 import { hasRole, useMe, type Me } from "@/lib/session";
@@ -14,11 +15,19 @@ export function RequireUser({ roles, children }: { roles?: string[]; children: (
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
-  const { data: me, isPending, isError, error, refetch } = useMe();
+  const { data: me, isPending, isError, error, refetch, fetchStatus } = useMe();
   useEffect(() => {
     if (!isPending && me === null) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [isPending, me, router, pathname]);
 
+  if (isPending && fetchStatus === "paused") {
+    // Offline with nothing cached: say so instead of showing a skeleton that never resolves.
+    return (
+      <PageContainer narrow>
+        <OfflineState />
+      </PageContainer>
+    );
+  }
   if (isPending || me === null) {
     return (
       <PageContainer>
@@ -31,9 +40,12 @@ export function RequireUser({ roles, children }: { roles?: string[]; children: (
     return (
       <PageContainer narrow>
         <ErrorState
-          message="Your account details could not be loaded."
+          title={t("error.title")}
+          message={t("access.loadFailed")}
           requestId={error instanceof ApiError ? error.problem.request_id : null}
           onRetry={() => void refetch()}
+          retryLabel={t("common.retry")}
+          referenceLabel={t("common.reference")}
         />
       </PageContainer>
     );
@@ -41,8 +53,8 @@ export function RequireUser({ roles, children }: { roles?: string[]; children: (
   if (roles && !hasRole(me, ...roles)) {
     return (
       <PageContainer narrow>
-        <Banner tone="warning" title="You do not have access to this area.">
-          Ask an administrator if you need access.
+        <Banner tone="warning" title={t("access.deniedTitle")}>
+          {t("access.deniedBody")}
         </Banner>
       </PageContainer>
     );

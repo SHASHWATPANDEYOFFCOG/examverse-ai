@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, Field, Input } from "@examverse/ui";
+import { Banner, Field, Input, SubmitButton } from "@examverse/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -10,12 +10,13 @@ import { FormError, OfflineNotice, Panel } from "@/components/forms";
 import { PageContainer, PageTitle } from "@/components/layout";
 import { useOnline } from "@/components/shell";
 import { api, ApiError, call, errorMessage } from "@/lib/api";
-import { useT } from "@/lib/i18n-client";
+import { useFieldError, useT } from "@/lib/i18n-client";
 
-const schema = z.object({ email: z.string().trim().email("Enter a valid email address.") });
+const schema = z.object({ email: z.string().trim().email("validation.email") });
 
 export default function ForgotPasswordPage() {
   const t = useT();
+  const fe = useFieldError();
   const online = useOnline();
   const [done, setDone] = useState(false);
   const [formError, setFormError] = useState<{ message: string; requestId?: string | null } | null>(null);
@@ -39,9 +40,9 @@ export default function ForgotPasswordPage() {
         <Banner tone="success" title={t("auth.forgot.done")} />
       ) : (
         <Panel>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+          <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
-            <Field label={t("auth.email")} error={formState.errors.email?.message}>
+            <Field label={t("auth.email")} error={fe(formState.errors.email?.message)}>
               {({ id, describedBy, invalid }) => (
                 <Input
                   id={id}
@@ -54,9 +55,9 @@ export default function ForgotPasswordPage() {
               )}
             </Field>
             <OfflineNotice />
-            <Button type="submit" loading={formState.isSubmitting} disabled={!online}>
+            <SubmitButton loading={formState.isSubmitting} disabled={!online}>
               {t("auth.forgot.submit")}
-            </Button>
+            </SubmitButton>
           </form>
         </Panel>
       )}

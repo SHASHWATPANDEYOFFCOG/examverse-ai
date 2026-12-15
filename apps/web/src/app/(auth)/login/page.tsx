@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, Input } from "@examverse/ui";
+import { Field, Input, SubmitButton } from "@examverse/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,17 +13,17 @@ import { FormError, OfflineNotice, Panel } from "@/components/forms";
 import { PageContainer, PageTitle } from "@/components/layout";
 import { useOnline } from "@/components/shell";
 import { api, ApiError, call, errorMessage } from "@/lib/api";
-import { useT } from "@/lib/i18n-client";
+import { useFieldError, useT } from "@/lib/i18n-client";
 import { safeNext } from "@/lib/safe-redirect";
 import { ME_KEY } from "@/lib/session";
 
 const schema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
+  email: z.string().trim().email("validation.email"),
+  password: z.string().min(1, "validation.password"),
   totp_code: z
     .string()
     .trim()
-    .regex(/^(\d{6})?$/, "Enter the 6-digit code.")
+    .regex(/^(\d{6})?$/, "validation.totp")
     .optional(),
 });
 type Values = z.infer<typeof schema>;
@@ -31,6 +31,7 @@ type Values = z.infer<typeof schema>;
 /** Only same-site relative paths are accepted as a return target (no open redirect). */
 function LoginForm() {
   const t = useT();
+  const fe = useFieldError();
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -65,9 +66,9 @@ function LoginForm() {
 
   return (
     <Panel>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError?.message ?? null} requestId={formError?.requestId} />
-        <Field label={t("auth.email")} error={formState.errors.email?.message}>
+        <Field label={t("auth.email")} error={fe(formState.errors.email?.message)}>
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -79,7 +80,7 @@ function LoginForm() {
             />
           )}
         </Field>
-        <Field label={t("auth.password")} error={formState.errors.password?.message}>
+        <Field label={t("auth.password")} error={fe(formState.errors.password?.message)}>
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -92,7 +93,11 @@ function LoginForm() {
           )}
         </Field>
         {needTotp ? (
-          <Field label={t("auth.totp")} hint={t("auth.signIn.totpNeeded")} error={formState.errors.totp_code?.message}>
+          <Field
+            label={t("auth.totp")}
+            hint={t("auth.signIn.totpNeeded")}
+            error={fe(formState.errors.totp_code?.message)}
+          >
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -108,14 +113,9 @@ function LoginForm() {
           </Field>
         ) : null}
         <OfflineNotice />
-        <Button
-          type="submit"
-          loading={formState.isSubmitting}
-          loadingText={t("auth.signIn.working")}
-          disabled={!online}
-        >
+        <SubmitButton loading={formState.isSubmitting} loadingText={t("auth.signIn.working")} disabled={!online}>
           {t("auth.signIn.submit")}
-        </Button>
+        </SubmitButton>
         <div className="flex flex-col gap-2 text-sm">
           <Link href="/forgot-password" className="text-primary underline underline-offset-4">
             {t("auth.signIn.forgot")}

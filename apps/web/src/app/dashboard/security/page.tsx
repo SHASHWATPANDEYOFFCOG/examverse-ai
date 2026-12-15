@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, Field, Input, StatusLabel } from "@examverse/ui";
+import { Banner, Field, Input, StatusLabel, SubmitButton } from "@examverse/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -24,9 +24,14 @@ function TotpSetup({ me }: { me: Me }) {
   const online = useOnline();
   const [uri, setUri] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const start = useMutation({
-    mutationFn: () => call(() => api.POST("/api/v1/auth/totp/setup")),
-    onSuccess: (env) => setUri(env.data.otpauth_uri),
+    // Re-entering the password stops someone at an unlocked device from binding their own authenticator.
+    mutationFn: () => call(() => api.POST("/api/v1/auth/totp/setup", { body: { password } })),
+    onSuccess: (env) => {
+      setPassword("");
+      setUri(env.data.otpauth_uri);
+    },
   });
   const confirm = useMutation({
     mutationFn: () => call(() => api.POST("/api/v1/auth/totp/confirm", { body: { code } })),
@@ -59,15 +64,35 @@ function TotpSetup({ me }: { me: Me }) {
           requestId={err instanceof ApiError ? err.problem.request_id : null}
         />
         {!uri ? (
-          <>
+          <form
+            method="post"
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start.mutate();
+            }}
+          >
             <p>Use an authenticator app on your phone. You will need it every time you sign in.</p>
+            <Field label="Your password">
+              {({ id, describedBy }) => (
+                <Input
+                  id={id}
+                  aria-describedby={describedBy}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
             <OfflineNotice />
-            <Button onClick={() => start.mutate()} loading={start.isPending} disabled={!online} className="self-start">
+            <SubmitButton loading={start.isPending} disabled={!online || !password} className="self-start">
               Start setup
-            </Button>
-          </>
+            </SubmitButton>
+          </form>
         ) : (
           <form
+            method="post"
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
@@ -92,14 +117,9 @@ function TotpSetup({ me }: { me: Me }) {
                 />
               )}
             </Field>
-            <Button
-              type="submit"
-              loading={confirm.isPending}
-              disabled={!online || code.length !== 6}
-              className="self-start"
-            >
+            <SubmitButton loading={confirm.isPending} disabled={!online || code.length !== 6} className="self-start">
               Turn on two-step sign-in
-            </Button>
+            </SubmitButton>
           </form>
         )}
       </div>
@@ -111,7 +131,7 @@ export default function SecurityPage() {
   return (
     <RequireUser>
       {(me) => (
-        <PageContainer narrow>
+        <PageContainer narrow lang="en">
           <PageTitle>Sign-in security</PageTitle>
           <TotpSetup me={me} />
         </PageContainer>

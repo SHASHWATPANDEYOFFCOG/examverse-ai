@@ -27,6 +27,31 @@ test("adult registers, verifies, signs in, reviews privacy and signs out", async
   await expect(page.getByRole("heading", { level: 1, name: "Privacy and data" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Consent history" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Where you are signed in" })).toBeVisible();
+  await expect(page.getByText("Tick box when registering").first()).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+
+  // Deleting the account is asked for twice; Escape backs out and returns focus to the button.
+  await page.getByLabel("What do you need?").selectOption("ERASURE");
+  const send = page.getByRole("button", { name: "Send request" });
+  await send.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("heading", { name: "Ask us to delete your account and data?" })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(send).toBeFocused();
+  await expect(page.getByText("You have not made any requests")).toBeVisible();
+  await send.click();
+  await dialog.getByRole("button", { name: "Send deletion request" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Request received.")).toBeVisible();
+  await expect(page.getByText("Delete my account and data").last()).toBeVisible();
+
+  await page.goto("/dashboard/security");
+  await expect(page.getByRole("heading", { level: 1, name: "Sign-in security" })).toBeVisible();
+  await expect(page).toHaveTitle("Sign-in security · ExamVerse");
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
 
@@ -67,6 +92,20 @@ test("adults must accept the privacy notice; under-18s are not asked to", async 
   await expect(page.getByLabel(/I have read the privacy notice/)).toBeVisible();
   await page.getByLabel("Date of birth").fill(dobForAge(15));
   await expect(page.getByLabel(/I have read the privacy notice/)).toHaveCount(0);
+});
+
+test("an unticked privacy notice is reported on the box and focuses it", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Name to show").fill("Nisha");
+  await page.getByLabel("Email address").fill(uniqueEmail("noconsent"));
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Date of birth").fill(dobForAge(30));
+  await page.getByRole("button", { name: "Create account" }).click();
+  const box = page.getByLabel(/I have read the privacy notice/);
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  await expect(box).toHaveAccessibleDescription(/Accept the privacy notice to create an account\./);
+  await expect(box).toBeFocused();
+  await expectAccessible(page);
 });
 
 test("a date of birth typed before the page finishes loading still shows the consent box", async ({ page }) => {

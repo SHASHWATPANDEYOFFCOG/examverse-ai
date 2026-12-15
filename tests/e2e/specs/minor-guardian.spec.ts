@@ -42,9 +42,32 @@ test("an under-18 student is blocked until a verified guardian consents", async 
   await expect(guardian.getByText("Consent recorded.")).toBeVisible();
 
   await guardian.goto("/guardian");
+  await expect(guardian).toHaveTitle("Guardian · ExamVerse");
   await expect(guardian.getByRole("heading", { name: "Meera" })).toBeVisible();
+  await expect(guardian.getByText("Consent given", { exact: true })).toBeVisible();
   await expectAccessible(guardian);
+  await expectNoHorizontalScroll(guardian);
 
+  await minor.reload();
+  await expect(minor.getByText("Your account is active with your guardian's consent.")).toBeVisible();
+
+  // Withdrawing is confirmed first; cancelling changes nothing.
+  const analytics = guardian.getByRole("listitem").filter({ hasText: "Learning analytics" });
+  const withdraw = guardian.getByRole("button", { name: "Withdraw Learning analytics consent for Meera" });
+  await withdraw.click();
+  const dialog = guardian.getByRole("alertdialog");
+  await expect(dialog.getByRole("heading", { name: "Withdraw learning analytics consent for Meera?" })).toBeVisible();
+  await expectAccessible(guardian);
+  await expectNoHorizontalScroll(guardian);
+  await dialog.getByRole("button", { name: "Keep consent" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(withdraw).toBeFocused();
+  await expect(analytics).toContainText("✓ given");
+  await withdraw.click();
+  await dialog.getByRole("button", { name: "Withdraw consent" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(analytics).toContainText("✕ not given");
+  // Analytics is optional, so the child's account stays usable.
   await minor.reload();
   await expect(minor.getByText("Your account is active with your guardian's consent.")).toBeVisible();
 

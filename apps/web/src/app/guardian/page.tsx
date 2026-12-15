@@ -1,80 +1,94 @@
 "use client";
 
-import { Banner, Button, EmptyState, ErrorState, Skeleton, StatusLabel } from "@examverse/ui";
+import { Banner, Button, ConfirmDialog, StatusLabel } from "@examverse/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
-import { FormError, Panel } from "@/components/forms";
+import { OfflineNotice, Panel } from "@/components/forms";
 import { PageContainer, PageTitle } from "@/components/layout";
+import { QueryState } from "@/components/query-state";
 import { RequireUser } from "@/components/require-user";
 import { useOnline } from "@/components/shell";
-import { api, ApiError, call, errorMessage } from "@/lib/api";
+import { api, call, errorMessage } from "@/lib/api";
+import { guardianStatusLabel, purposeLabel } from "@/lib/labels";
 
-const PURPOSE_LABEL: Record<string, string> = {
-  ACCOUNT: "Account (required to use ExamVerse)",
-  LEARNING_ANALYTICS: "Learning analytics",
-  EMAIL_UPDATES: "Email updates",
+// English-only until translated; rendered under lang="en" (WCAG 3.1.2).
+const PURPOSES = ["ACCOUNT", "LEARNING_ANALYTICS", "EMAIL_UPDATES"] as const;
+type Purpose = (typeof PURPOSES)[number];
+
+const EFFECT: Record<Purpose, string> = {
+  ACCOUNT:
+    "Your child's account is restricted straight away and they are signed out on every device. They cannot use ExamVerse until consent is given again.",
+  LEARNING_ANALYTICS: "We stop using your child's practice activity to build learning analytics.",
+  EMAIL_UPDATES: "We stop sending your child email updates.",
 };
+
+interface Pending {
+  child: string;
+  childName: string;
+  purpose: Purpose;
+}
+
+function statusTone(status: string): "ok" | "blocked" | "pending" {
+  if (status === "CONSENT_GIVEN") return "ok";
+  if (status === "REJECTED" || status === "CONSENT_WITHDRAWN") return "blocked";
+  return "pending";
+}
 
 function Children() {
   const qc = useQueryClient();
   const online = useOnline();
+  const [confirming, setConfirming] = useState<Pending | null>(null);
   const q = useQuery({
     queryKey: ["guardian-children"],
     queryFn: () => call(() => api.GET("/api/v1/consent/guardian/children")),
   });
   const withdraw = useMutation({
-    mutationFn: (v: { child: string; purpose: "ACCOUNT" | "LEARNING_ANALYTICS" | "EMAIL_UPDATES" }) =>
+    mutationFn: (v: Pending) =>
       call(() => api.POST("/api/v1/consent/withdraw", { body: { purpose: v.purpose, child_user_id: v.child } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["guardian-children"] }),
+    onSuccess: () => {
+      setConfirming(null);
+      void qc.invalidateQueries({ queryKey: ["guardian-children"] });
+    },
   });
-  if (q.isPending) return <Skeleton className="h-32 w-full" />;
-  if (q.isError)
-    return (
-      <ErrorState
-        message={errorMessage(q.error, "Could not load.")}
-        requestId={q.error instanceof ApiError ? q.error.problem.request_id : null}
-        onRetry={() => void q.refetch()}
-      />
-    );
-  if (q.data.data.length === 0)
-    return (
-      <EmptyState title="No linked children yet">
-        When your child sends you a consent request, open the link in the email while signed in to this account.
-      </EmptyState>
-    );
+  const rows = q.data?.data ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <FormError message={withdraw.error ? errorMessage(withdraw.error, "Could not withdraw consent.") : null} />
+      <QueryState
+        q={q}
+        empty={q.isSuccess && rows.length === 0}
+        emptyTitle="No linked children yet"
+        emptyBody="When your child sends you a consent request, open the link in the email while signed in to this account."
+        errorFallback="The children linked to your account could not be loaded."
+      />
       {withdraw.isSuccess ? <Banner tone="success" title={withdraw.data.data.effect} /> : null}
-      {q.data.data.map((c) => (
+      {rows.length > 0 ? <OfflineNotice /> : null}
+      {rows.map((c) => (
         <Panel key={c.guardian_id} title={c.child_display_name}>
-          <StatusLabel
-            status={
-              c.status === "CONSENT_GIVEN"
-                ? "ok"
-                : c.status === "REJECTED" || c.status === "CONSENT_WITHDRAWN"
-                  ? "blocked"
-                  : "pending"
-            }
-          >
-            {c.status.replaceAll("_", " ").toLowerCase()}
-          </StatusLabel>
+          <StatusLabel status={statusTone(c.status)}>{guardianStatusLabel(c.status)}</StatusLabel>
           <ul className="mt-4 divide-y divide-border border-y border-border">
-            {Object.entries(PURPOSE_LABEL).map(([purpose, label]) => {
+            {PURPOSES.map((purpose) => {
               const granted = c.consents[purpose] === true;
               return (
                 <li key={purpose} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <span>
-                    {label}: <strong>{granted ? "✓ given" : "✕ not given"}</strong>
+                    {purposeLabel(purpose)}: <strong>{granted ? "✓ given" : "✕ not given"}</strong>
                   </span>
                   {granted && c.status === "CONSENT_GIVEN" ? (
                     <Button
                       variant={purpose === "ACCOUNT" ? "danger" : "secondary"}
                       size="sm"
-                      disabled={!online || withdraw.isPending}
-                      onClick={() => withdraw.mutate({ child: c.child_user_id, purpose: purpose as "ACCOUNT" })}
+                      disabled={!online}
+                      onClick={() => {
+                        withdraw.reset();
+                        setConfirming({ child: c.child_user_id, childName: c.child_display_name, purpose });
+                      }}
                     >
                       Withdraw
+                      <span className="sr-only">
+                        {" "}
+                        {purposeLabel(purpose)} consent for {c.child_display_name}
+                      </span>
                     </Button>
                   ) : null}
                 </li>
@@ -86,6 +100,27 @@ function Children() {
           </p>
         </Panel>
       ))}
+      {confirming ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !withdraw.isPending) {
+              setConfirming(null);
+              withdraw.reset();
+            }
+          }}
+          title={`Withdraw ${purposeLabel(confirming.purpose).toLowerCase()} consent for ${confirming.childName}?`}
+          description={`${EFFECT[confirming.purpose]} The withdrawal is recorded and cannot be edited.`}
+          confirmLabel="Withdraw consent"
+          cancelLabel="Keep consent"
+          tone={confirming.purpose === "ACCOUNT" ? "danger" : "primary"}
+          pending={withdraw.isPending}
+          pendingLabel="Withdrawing…"
+          confirmBlockedReason={online ? null : "You are offline. Reconnect to do this."}
+          error={withdraw.error ? errorMessage(withdraw.error, "Could not withdraw consent.") : null}
+          onConfirm={() => withdraw.mutate(confirming)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -94,7 +129,7 @@ export default function GuardianHome() {
   return (
     <RequireUser roles={["GUARDIAN"]}>
       {() => (
-        <PageContainer>
+        <PageContainer lang="en">
           <PageTitle lead="Manage consent for the children linked to your account.">Guardian</PageTitle>
           <Children />
         </PageContainer>
