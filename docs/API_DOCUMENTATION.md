@@ -95,8 +95,19 @@ Shapes are abbreviated: `{}` fields list only the important members; full schema
 | GET | `/coverage/{exam_slug}` | PUB | Not a separate route: the summary is in `/exams/{slug}` and per-paper rows in `/exams/{slug}/papers`. Per-subject coverage arrives with the recompute job (M2 step 4) |
 | GET | `/syllabi/{id}` | PUB | **Built (M2).** Full tree (subjects → chapters → topics → subtopics). Draft syllabi are 404 |
 | GET | `/subjects/{id}`, `/chapters/{id}`, `/topics/{id}` | PUB | Deferred: the tree carries every node; per-node question counts arrive with analytics (M5) |
-| POST/PATCH/DELETE | `/admin/exams`, `/admin/exams/{id}`, `/admin/exam-patterns`, `/admin/papers`, `/admin/syllabi`, `/admin/syllabus-nodes` | CM | CRUD; DELETE is soft. Audited |
-| POST | `/admin/coverage/recompute` | CM | `{exam_id}` → 202 job |
+| POST | `/admin/exam-categories` | CM, AD, SA | **Built (M2).** Create; Idempotency-Key; audited |
+| POST, PATCH | `/admin/exams`, `/admin/exams/{id}` | CM, AD, SA | **Built (M2).** Create (Idempotency-Key) and edit (`version` in body, stale → 409). Audited |
+| POST | `/admin/exams/{id}/delete` | CM, AD, SA | **Built (M2).** Soft delete with `{version, reason}`; the exam leaves public pages at once (built as POST, not DELETE, because it carries a reason) |
+| POST, PATCH | `/admin/exam-patterns[/{id}]` | CM, AD, SA | **Built (M2).** Pattern with sections (replaced as a set) and the official marking scheme, validated against the marking schema (ADR-039); overlapping years → 409 |
+| POST, PATCH | `/admin/papers[/{id}]` | CM, AD, SA | **Built (M2).** The year must fall within the pattern's years; duplicate identity → 409 |
+| GET | `/admin/exams/{id}/papers` | CM, AD, SA | **Built (M2).** Every paper with ids and versions for staff screens (max 500) |
+| POST | `/admin/coverage/recompute` | CM, AD, SA | **Built (M2).** `{exam_id}` → 200 `{papers, by_status}`. Runs in the request (a few aggregate queries per exam), counting verified records only; a paper with more verified questions than expected → 409 `coverage_inconsistent`. Whole-paper rows only; per-subject rows later |
+| POST, PATCH | `/admin/syllabi[/{id}]` | CM, AD, SA | **Built (M2).** Versions start DRAFT; only drafts can change (409 `syllabus_frozen`) |
+| POST | `/admin/syllabi/{id}/status` | CM, AD, SA | **Built (M2).** DRAFT → ACTIVE (needs a subject) → RETIRED (refused while an exam uses it) |
+| POST | `/admin/syllabi/{id}/nodes` | CM, AD, SA | **Built (M2).** `{node_type, parent_id, code, name_en, name_hi}`; the parent must be the next level up in the same version; `node_key` is the code path |
+| PATCH | `/admin/syllabus-nodes/{node_type}/{id}` | CM, AD, SA | **Built (M2).** Names and order only, drafts only |
+| PUT | `/admin/exams/{id}/syllabus` | CM, AD, SA | **Built (M2).** Point the exam at an ACTIVE version; the previous mapping stays inactive for history |
+| POST | `/admin/syllabus-node-mappings` | CM, AD, SA | **Built (M2).** Relates a node of one version to a node of another (SAME, RENAMED, SPLIT_INTO, MERGED_INTO, REMOVED) |
 
 ### questions
 
@@ -107,13 +118,15 @@ Shapes are abbreviated: `{}` fields list only the important members; full schema
 | POST | `/questions/{id}/check` | any signed-in user | **Built (M2).** Practice mode: `{response}` (ADR-039 shape) → `{result, correct, marks_preview, key, key_kind}`. `marks_preview` comes from the paper's recorded marking scheme and is null when none is recorded. 409 `no_answer_key`, 422 `invalid_response`. Never used during live attempts |
 | GET | `/questions/{id}/solutions` | PUB, ST | Published solutions ordered OFFICIAL → LICENSED → EXPERT_VERIFIED → AI_GENERATED, each with `category`, `label`, `attribution`, `licence`. Requires practice reveal (after `check`) when policy says so |
 | GET | `/me/questions` | ST | Own private (mode A) questions |
-| GET | `/admin/questions` | QR | Full search incl. drafts; filters add `publication_status`, `verification_status`, `rights_status`, `is_demo` |
-| POST | `/admin/questions` | CM | Create with `question_type` + typed `answer_spec`, options, languages, assets, source links → 201 (DRAFT) |
-| PATCH | `/admin/questions/{id}` | CM | Creates a new version; If-Match |
-| POST | `/admin/questions/{id}/submit-for-review` | CM | → IN_REVIEW |
-| POST | `/admin/questions/{id}/approve` | QR | Content approval (not publication) |
-| POST | `/admin/questions/{id}/publish` | AD | Fails 409 `rights_not_cleared` unless every linked source allows public display and is unexpired; fails `classification_unreviewed` if topics not approved |
-| POST | `/admin/questions/{id}/withdraw` | AD | Hide from public immediately; audited |
+| GET | `/admin/questions`, `/admin/questions/{id}` | every staff role | **Built (M2).** Bank questions incl. drafts, newest first; filters `exam_id`, `paper_id`, `status` (the review queue is `status=IN_REVIEW`). Detail includes the current version with options, key, translations, source links and topics. `verification_status`, `rights_status` and `is_demo` filters are not built yet |
+| POST | `/admin/questions` | CM, AD, SA | **Built (M2).** `{exam_id, question_type, origin, paper_id, question_number, …, content: {original_language, stem_markdown, answer_spec, options, key, translations}}` → 201 DRAFT, version 1. Options must be exactly the spec's labels (422 `invalid_options`); the key must fit the spec (422 `invalid_answer_spec`). `origin` is OFFICIAL_PYQ, LICENSED or EXPERT_VERIFIED only (AI and private uploads have their own flows). Idempotency-Key |
+| PATCH | `/admin/questions/{id}` | CM, AD, SA | **Built (M2).** `{version, …metadata, content?}`. New `content` writes a new question version and sends the question back to DRAFT/UNVERIFIED. A PUBLISHED question → 409 `withdraw_first`. `version` in the body (not If-Match) |
+| PUT | `/admin/questions/{id}/sources` | CM, AD, SA | **Built (M2).** Replace the source links `{version, links: [{source_id, contribution, page_reference}]}`; demo and real content cannot be linked |
+| PUT | `/admin/questions/{id}/topics` | CM, QR, AD, SA | **Built (M2).** Human-approved tags `{version, topics: [{node_type, node_id, weight}]}`; every node must belong to the exam's active syllabus (422 `invalid_topic`, `no_active_syllabus`) |
+| POST | `/admin/questions/{id}/submit` | CM, AD, SA | **Built (M2).** DRAFT or WITHDRAWN → IN_REVIEW (path shortened from `submit-for-review`) |
+| POST | `/admin/questions/{id}/approve`, `/reject` | QR, AD, SA | **Built (M2).** IN_REVIEW → APPROVED (VERIFIED) or back to DRAFT (REJECTED, reason required). The author of the current version cannot approve it (403 `own_work`) |
+| POST | `/admin/questions/{id}/publish` | AD, SA | **Built (M2).** APPROVED → PUBLISHED. 409 `rights_not_cleared` unless the question has source links and every linked source (and the key's source) passes the same test as the public read filter; 409 `classification_unreviewed` while any topic is a suggestion. Locks the version |
+| POST | `/admin/questions/{id}/withdraw` | AD, SA | **Built (M2).** PUBLISHED → WITHDRAWN with a reason; hidden from public at once |
 | POST | `/admin/questions/bulk` | CM | Bulk status changes with per-item results; max 200 items |
 | POST | `/admin/assets` | CM | Upload diagram/image (same upload safety as documents) → asset id |
 
@@ -121,9 +134,9 @@ Shapes are abbreviated: `{}` fields list only the important members; full schema
 
 | Method | Path | Roles | Notes |
 | --- | --- | --- | --- |
-| GET/POST/PATCH | `/admin/question-sources[/{id}]` | CM (create/edit), AD (status) | Source record fields per DATABASE_DESIGN §5 |
+| GET/POST/PATCH | `/admin/sources[/{id}]` | CM, AD, SA | **Built (M2)** (path shortened from `/admin/question-sources`). Descriptive fields only; a new source is always RIGHTS_UNKNOWN and status cannot be set here. Student-upload sources are not listed. Cursor pages, filter `rights_status` |
 | POST | `/admin/question-sources/{id}/evidence` | CM | Upload permission documents / policy snapshots (PDF/PNG); stored privately |
-| POST | `/rights/sources/{id}/status` | AD | `{to_status, reason, legal_signoff_ref?}`; server enforces allowed transitions (CONTENT_RIGHTS_POLICY §3) |
+| POST | `/admin/sources/{id}/status` | CM (RIGHTS_UNKNOWN → PRIVATE_PROCESSING_ONLY only), AD, SA | **Built (M2)** (path moved under `/admin`). `{version, to, reason, evidence…, grant?}`. Transitions per ADR-041; a verified status needs its evidence (422 `evidence_required`) and a grant `{allows_public_display, geographic_scope, rights_expires_at, …}`; leaving a verified status clears every public permission. Audited with before/after |
 | GET/POST | `/admin/licenses`, `/admin/permissions`, `/admin/book-licenses` | AD | Licence and permission records |
 | POST | `/copyright/complaints` | PUB | Public form: `{name, email, organisation?, work_description, urls[], good_faith: true, evidence uploads?}` → 201 `{reference, due_at}`. Rate-limited, CAPTCHA-free honeypot + per-IP limit |
 | GET | `/admin/takedowns` | AD | Filters: `status`, `overdue` |

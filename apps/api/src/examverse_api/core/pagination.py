@@ -7,6 +7,7 @@ re-validates the decoded values against the query's sort keys, so a tampered or 
 from __future__ import annotations
 
 import json
+import uuid
 from typing import Annotated, Any
 
 from fastapi import Query
@@ -41,3 +42,11 @@ def decode_cursor(scope: str, cursor: str | None) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         raise Problem(400, "invalid_cursor", "The page cursor is invalid. Start from the first page.")
     return value
+
+
+def cursor_id(position: dict[str, Any], field: str = "id") -> uuid.UUID:
+    """A UUID position value from a decoded cursor; anything else is the same 400 as a forged cursor."""
+    try:
+        return uuid.UUID(str(position[field]))
+    except (KeyError, ValueError):
+        raise Problem(400, "invalid_cursor", "The page cursor is invalid. Start from the first page.") from None

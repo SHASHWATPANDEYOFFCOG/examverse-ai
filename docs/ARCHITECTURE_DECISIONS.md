@@ -453,3 +453,42 @@ the UI". One missed `WHERE` in a public query would otherwise publish content wh
    queries, never one per question.
 **Tests.** `test_public_content_api.py`, `test_public_content_uses_public_pool`, `test_public_pool_is_read_only`,
 and `test_models_match_schema.py`, which checks that the ORM maps exactly the migration's columns for every table.
+
+## ADR-041 Staff content workflow: separation of duties, an explicit rights state machine, frozen syllabi
+**Status:** Accepted (M2)
+**Context.** Spec E1/F and CONTENT_RIGHTS_POLICY require that nothing is public without cleared rights and human
+review, and that a content manager cannot both write and clear content.
+**Decision.**
+1. **Question workflow.** DRAFT → IN_REVIEW → APPROVED → PUBLISHED → WITHDRAWN, with reject (reason required)
+   returning to DRAFT. Authors (CM, AD, SA) create, edit and submit; reviewers (QR, AD, SA) approve or reject; only
+   AD or SA publish and withdraw. The author of the current version can never approve it (403 `own_work`), whatever
+   their role. Any content edit writes a new `question_versions` row and resets the question to DRAFT/UNVERIFIED, so
+   changed text is always reviewed again. A PUBLISHED question must be withdrawn before any edit (409
+   `withdraw_first`); publishing locks the version row (database trigger, ADR-039).
+2. **Publish check equals read filter.** Publish requires at least one source link and that every linked source,
+   plus the key's source, passes `rights.source_allows_public`, the same SQL function the public read path uses,
+   so the two cannot disagree. Rights are still re-checked on every public read: a later takedown hides the
+   question without touching it.
+3. **Rights state machine** (`rights/service_admin.py`). RIGHTS_UNKNOWN → PRIVATE_PROCESSING_ONLY or
+   RIGHTS_REJECTED; PRIVATE_PROCESSING_ONLY → one of the four verified statuses or RIGHTS_REJECTED; verified →
+   TAKEDOWN_PENDING (official and commercial also back to PRIVATE_PROCESSING_ONLY); TAKEDOWN_PENDING → REMOVED.
+   PERSONAL_PRIVATE_USE, REMOVED and RIGHTS_REJECTED are terminal here (restore belongs to the takedown workflow,
+   M3). A content manager may make only the first move. Each verified status needs its evidence: a stored
+   permission document (plus a legal sign-off reference when the source has a site policy, because a site's
+   copyright notice is not permission), a licence agreement, a licence name, version and URL, or public-domain
+   evidence. It also needs an explicit grant (public display, geographic scope, expiry not in the past). Leaving a
+   verified status clears every public permission and the approval at once; the history stays in the audit log.
+4. **Syllabus versions** are editable only while DRAFT. Once ACTIVE they are frozen because tags and analytics point
+   at their nodes; change is a new version plus node mappings. Node codes are immutable (`node_key` is the code
+   path). Topic tags made through the admin API are human decisions and are stored APPROVED with the tagger as
+   approver. They must be nodes of the exam's active syllabus, so no invented topics.
+5. **Coverage recompute** runs in the request. It is a few aggregate queries per exam, counts VERIFIED questions
+   that are not withdrawn or dropped, and refuses impossible counts (409 `coverage_inconsistent`). It moves to a
+   worker if an exam ever has thousands of papers.
+6. **Concurrency and replay.** Every update carries the `version` it was based on (stale → 409
+   `version_conflict`); creates accept Idempotency-Key; every change writes an audit row with before and after.
+**Tests.** `test_admin_content_api.py`: the workflow end to end, own-work refusal, rights refusal at publish,
+takedown hiding content, evidence and transition rules, spec/option/key validation, idempotent create, syllabus
+lifecycle and tags, and coverage counts. The role-by-route matrix (`test_authorization.py`) covers every admin
+route. Mutation-checked on 16 Dec 2026: removing the own-work check, the publish rights check or the CM limit on
+rights moves each fails at least one test.

@@ -108,6 +108,12 @@ def _concrete(path: str) -> str:
         .replace("{slug}", "no-such-exam")
         .replace("{question_id}", str(uuid.uuid4()))
         .replace("{syllabus_id}", str(uuid.uuid4()))
+        .replace("{exam_id}", str(uuid.uuid4()))
+        .replace("{pattern_id}", str(uuid.uuid4()))
+        .replace("{paper_id}", str(uuid.uuid4()))
+        .replace("{source_id}", str(uuid.uuid4()))
+        .replace("{node_type}", "TOPIC")
+        .replace("{node_id}", str(uuid.uuid4()))
     )
 
 
@@ -272,6 +278,10 @@ async def test_signed_in_requests_are_limited_per_user(make_client: Any, monkeyp
 ALL_ROLES = ["STUDENT", "GUARDIAN", "CONTENT_MANAGER", "QUESTION_REVIEWER", "ADMIN", "SUPER_ADMIN"]
 STAFF_ADMIN = frozenset({"ADMIN", "SUPER_ADMIN"})
 GUARDIAN_ONLY = frozenset({"GUARDIAN"})
+CONTENT_AUTHORS = frozenset({"CONTENT_MANAGER", "ADMIN", "SUPER_ADMIN"})
+TAGGERS = frozenset({"CONTENT_MANAGER", "QUESTION_REVIEWER", "ADMIN", "SUPER_ADMIN"})
+REVIEWERS = frozenset({"QUESTION_REVIEWER", "ADMIN", "SUPER_ADMIN"})
+ALL_STAFF = TAGGERS
 
 # The reviewed policy of every protected route. Changing who may call a route must change this table in the same
 # commit, so a widened role set cannot slip through unnoticed (None: any signed-in user in an allowed state).
@@ -289,9 +299,49 @@ EXPECTED_ROLES: dict[tuple[str, str], frozenset[str] | None] = {
             ("GET", "/api/v1/admin/feature-flags"),
             ("PATCH", "/api/v1/admin/feature-flags/{key}"),
             ("GET", "/api/v1/admin/privacy-requests"),
+            ("POST", "/api/v1/admin/questions/{question_id}/publish"),
+            ("POST", "/api/v1/admin/questions/{question_id}/withdraw"),
         ],
         STAFF_ADMIN,
     ),
+    # Content staff (M2). Rights decisions that make content public are further limited to ADMIN/SUPER_ADMIN inside
+    # POST /admin/sources/{source_id}/status (test_admin_content_api.py).
+    **dict.fromkeys(
+        [
+            ("POST", "/api/v1/admin/exam-categories"),
+            ("POST", "/api/v1/admin/exams"),
+            ("PATCH", "/api/v1/admin/exams/{exam_id}"),
+            ("POST", "/api/v1/admin/exams/{exam_id}/delete"),
+            ("GET", "/api/v1/admin/exams/{exam_id}/papers"),
+            ("POST", "/api/v1/admin/exam-patterns"),
+            ("PATCH", "/api/v1/admin/exam-patterns/{pattern_id}"),
+            ("POST", "/api/v1/admin/papers"),
+            ("PATCH", "/api/v1/admin/papers/{paper_id}"),
+            ("POST", "/api/v1/admin/coverage/recompute"),
+            ("POST", "/api/v1/admin/syllabi"),
+            ("PATCH", "/api/v1/admin/syllabi/{syllabus_id}"),
+            ("POST", "/api/v1/admin/syllabi/{syllabus_id}/status"),
+            ("POST", "/api/v1/admin/syllabi/{syllabus_id}/nodes"),
+            ("PATCH", "/api/v1/admin/syllabus-nodes/{node_type}/{node_id}"),
+            ("PUT", "/api/v1/admin/exams/{exam_id}/syllabus"),
+            ("POST", "/api/v1/admin/syllabus-node-mappings"),
+            ("POST", "/api/v1/admin/sources"),
+            ("PATCH", "/api/v1/admin/sources/{source_id}"),
+            ("POST", "/api/v1/admin/sources/{source_id}/status"),
+            ("GET", "/api/v1/admin/sources"),
+            ("GET", "/api/v1/admin/sources/{source_id}"),
+            ("POST", "/api/v1/admin/questions"),
+            ("PATCH", "/api/v1/admin/questions/{question_id}"),
+            ("PUT", "/api/v1/admin/questions/{question_id}/sources"),
+            ("POST", "/api/v1/admin/questions/{question_id}/submit"),
+        ],
+        CONTENT_AUTHORS,
+    ),
+    ("PUT", "/api/v1/admin/questions/{question_id}/topics"): TAGGERS,
+    ("POST", "/api/v1/admin/questions/{question_id}/approve"): REVIEWERS,
+    ("POST", "/api/v1/admin/questions/{question_id}/reject"): REVIEWERS,
+    ("GET", "/api/v1/admin/questions"): ALL_STAFF,
+    ("GET", "/api/v1/admin/questions/{question_id}"): ALL_STAFF,
     **dict.fromkeys(
         [
             ("GET", "/api/v1/consent/guardian/children"),

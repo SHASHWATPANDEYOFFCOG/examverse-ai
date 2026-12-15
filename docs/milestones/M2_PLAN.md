@@ -55,7 +55,7 @@ private repository is approved. Deploying still needs the owner.
 1. Migration 0003 with RLS, plus migration and RLS tests. **Done** (`test_catalogue_rights_db.py`).
 2. Domain types and validation, with a test for every question type. **Done** (ADR-039, `test_question_domain.py`).
 3. The public pool and public read APIs, the rights matrix and the route inventory. **Done** (`test_public_content_api.py`, `test_public_content_uses_public_pool`, `test_models_match_schema.py`).
-4. Admin APIs, the publication workflow and coverage recompute.
+4. Admin APIs, the publication workflow and coverage recompute. **Done** (ADR-041, `test_admin_content_api.py`, role table in `test_authorization.py`). Not yet: bulk status changes, asset upload (step 5 with the storage abstraction), solutions and answer-key registration (M4).
 5. Rendering components and per-type render tests.
 6. Public and student pages, then admin pages.
 7. The demo seed.

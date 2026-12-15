@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from examverse_api.core.errors import Problem
@@ -123,3 +123,36 @@ async def node_and_descendants(db: AsyncSession, node_type: NodeType, node_id: u
     if node_type == "TOPIC" and parents:
         ids += list((await db.execute(select(Subtopic.id).where(Subtopic.topic_id.in_(parents)))).scalars())
     return ids
+
+
+async def node_version_id(db: AsyncSession, node_type: NodeType, node_id: uuid.UUID) -> uuid.UUID | None:
+    """The syllabus version a node belongs to, or None if there is no such node."""
+    stmt: Select[uuid.UUID]
+    if node_type == "SUBJECT":
+        stmt = select(Subject.syllabus_version_id).where(Subject.id == node_id)
+    elif node_type == "CHAPTER":
+        stmt = (
+            select(Subject.syllabus_version_id)
+            .join(Chapter, Chapter.subject_id == Subject.id)
+            .where(Chapter.id == node_id)
+        )
+    elif node_type == "TOPIC":
+        stmt = (
+            select(Subject.syllabus_version_id)
+            .join(Chapter, Chapter.subject_id == Subject.id)
+            .join(Topic, Topic.chapter_id == Chapter.id)
+            .where(Topic.id == node_id)
+        )
+    else:
+        stmt = (
+            select(Subject.syllabus_version_id)
+            .join(Chapter, Chapter.subject_id == Subject.id)
+            .join(Topic, Topic.chapter_id == Chapter.id)
+            .join(Subtopic, Subtopic.topic_id == Topic.id)
+            .where(Subtopic.id == node_id)
+        )
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def node_in_version(db: AsyncSession, node_type: NodeType, node_id: uuid.UUID, version_id: uuid.UUID) -> bool:
+    return await node_version_id(db, node_type, node_id) == version_id

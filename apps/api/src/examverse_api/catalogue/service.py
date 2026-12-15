@@ -109,6 +109,20 @@ async def require_exam(db: AsyncSession, slug: str) -> ExamRow:
     return row
 
 
+@dataclass(frozen=True)
+class ExamRef:
+    id: uuid.UUID
+    is_demo: bool
+
+
+async def exam_ref(db: AsyncSession, exam_id: uuid.UUID) -> ExamRef:
+    """A live exam by id for other modules' staff writes; 404 when missing or deleted."""
+    exam = await db.get(Exam, exam_id)
+    if exam is None or exam.deleted_at is not None:
+        raise Problem(404, "not_found", "No such exam.")
+    return ExamRef(exam.id, exam.is_demo)
+
+
 async def exam_ids_for_slugs(db: AsyncSession, slugs: list[str]) -> dict[str, uuid.UUID]:
     rows = await db.execute(select(Exam.slug, Exam.id).where(Exam.slug.in_(slugs), Exam.deleted_at.is_(None)))
     return dict(rows.all())

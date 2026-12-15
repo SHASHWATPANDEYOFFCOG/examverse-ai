@@ -153,6 +153,9 @@ class Api:
     async def patch(self, url: str, json: Any = None, **kw: Any) -> httpx.Response:
         return await self.send("PATCH", url, json, **kw)
 
+    async def put(self, url: str, json: Any = None, **kw: Any) -> httpx.Response:
+        return await self.send("PUT", url, json, **kw)
+
     async def aclose(self) -> None:
         await self.http.aclose()
 

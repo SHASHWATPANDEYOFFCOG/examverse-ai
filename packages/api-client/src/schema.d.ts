@@ -4,6 +4,172 @@
  */
 
 export interface paths {
+    "/api/v1/admin/coverage/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompute Coverage
+         * @description Recount every paper of the exam from the question bank (verified records only). A few aggregate queries per
+         *     exam, so it runs in the request; it moves to a worker if an exam ever has thousands of papers.
+         */
+        post: operations["recompute_coverage_api_v1_admin_coverage_recompute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_v1_admin_exam_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Pattern */
+        post: operations["create_pattern_api_v1_admin_exam_patterns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-patterns/{pattern_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Pattern */
+        patch: operations["update_pattern_api_v1_admin_exam_patterns__pattern_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Exam */
+        post: operations["create_exam_api_v1_admin_exams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exams/{exam_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Exam */
+        patch: operations["update_exam_api_v1_admin_exams__exam_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/exams/{exam_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Exam
+         * @description Soft delete: the exam leaves public pages at once; rows stay for audit.
+         */
+        post: operations["delete_exam_api_v1_admin_exams__exam_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exams/{exam_id}/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Papers
+         * @description Every paper of an exam for staff screens, including ids and versions needed for edits (max 500).
+         */
+        get: operations["admin_papers_api_v1_admin_exams__exam_id__papers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exams/{exam_id}/syllabus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Exam Syllabus
+         * @description Point an exam at an ACTIVE syllabus version. The previous mapping stays, inactive, for history.
+         */
+        put: operations["set_exam_syllabus_api_v1_admin_exams__exam_id__syllabus_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/feature-flags": {
         parameters: {
             query?: never;
@@ -38,6 +204,40 @@ export interface paths {
         patch: operations["patch_flag_api_v1_admin_feature_flags__key__patch"];
         trace?: never;
     };
+    "/api/v1/admin/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Paper */
+        post: operations["create_paper_api_v1_admin_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Paper */
+        patch: operations["update_paper_api_v1_admin_papers__paper_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/privacy-requests": {
         parameters: {
             query?: never;
@@ -53,6 +253,334 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Bank questions, newest first; filter by exam, paper or workflow state (the review queue is status=IN_REVIEW).
+         */
+        get: operations["list_questions_api_v1_admin_questions_get"];
+        put?: never;
+        /** Create Question */
+        post: operations["create_question_api_v1_admin_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Question */
+        get: operations["get_question_api_v1_admin_questions__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Question */
+        patch: operations["update_question_api_v1_admin_questions__question_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_admin_questions__question_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish_api_v1_admin_questions__question_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_admin_questions__question_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Sources
+         * @description Replace the question's source links. Publication later requires every linked source to be cleared.
+         */
+        put: operations["set_sources_api_v1_admin_questions__question_id__sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_v1_admin_questions__question_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Topics */
+        put: operations["set_topics_api_v1_admin_questions__question_id__topics_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_admin_questions__question_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Newest first (UUIDv7 ids sort by creation time).
+         */
+        get: operations["list_sources_api_v1_admin_sources_get"];
+        put?: never;
+        /** Create Source */
+        post: operations["create_source_api_v1_admin_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Source */
+        get: operations["get_source_api_v1_admin_sources__source_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Source
+         * @description Descriptive fields only. Status, evidence and permissions change only through the status route.
+         */
+        patch: operations["update_source_api_v1_admin_sources__source_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/sources/{source_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Status */
+        post: operations["change_status_api_v1_admin_sources__source_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/syllabi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Version */
+        post: operations["create_version_api_v1_admin_syllabi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/syllabi/{syllabus_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Version */
+        patch: operations["update_version_api_v1_admin_syllabi__syllabus_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/syllabi/{syllabus_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Node */
+        post: operations["create_node_api_v1_admin_syllabi__syllabus_id__nodes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/syllabi/{syllabus_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Status */
+        post: operations["change_status_api_v1_admin_syllabi__syllabus_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/syllabus-node-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Node Mapping
+         * @description How a node of an older version relates to one of a newer version, so trends can span syllabus changes.
+         */
+        post: operations["create_node_mapping_api_v1_admin_syllabus_node_mappings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/syllabus-nodes/{node_type}/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Node
+         * @description Names and order only: the code and key stay, because tags refer to them.
+         */
+        patch: operations["update_node_api_v1_admin_syllabus_nodes__node_type___node_id__patch"];
         trace?: never;
     };
     "/api/v1/admin/users": {
@@ -852,6 +1380,22 @@ export interface components {
             /** Rows Checked */
             rows_checked: number;
         };
+        /** CategoryIn */
+        CategoryIn: {
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Slug */
+            slug: string;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
         /** CategoryOut */
         CategoryOut: {
             /** Name En */
@@ -951,6 +1495,27 @@ export interface components {
             /** Purpose */
             purpose: string;
         };
+        /** ContentIn */
+        ContentIn: {
+            /** Answer Spec */
+            answer_spec: {
+                [key: string]: unknown;
+            };
+            /** Change Reason */
+            change_reason?: string | null;
+            key: components["schemas"]["KeyIn"];
+            /** Options */
+            options?: components["schemas"]["OptionIn"][];
+            /**
+             * Original Language
+             * @enum {string}
+             */
+            original_language: "en" | "hi";
+            /** Stem Markdown */
+            stem_markdown: string;
+            /** Translations */
+            translations?: components["schemas"]["TranslationIn"][];
+        };
         /** CoverageOut */
         CoverageOut: {
             /**
@@ -986,6 +1551,23 @@ export interface components {
             /** Papers Not Computed */
             papers_not_computed: number;
         };
+        /** Created */
+        Created: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+        };
+        /** DeleteIn */
+        DeleteIn: {
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
         /** Envelope[AdminUserOut] */
         Envelope_AdminUserOut_: {
             data: components["schemas"]["AdminUserOut"];
@@ -1005,6 +1587,14 @@ export interface components {
         /** Envelope[CheckOut] */
         Envelope_CheckOut_: {
             data: components["schemas"]["CheckOut"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[Created] */
+        Envelope_Created_: {
+            data: components["schemas"]["Created"];
             /** Meta */
             meta?: {
                 [key: string]: unknown;
@@ -1101,6 +1691,30 @@ export interface components {
         /** Envelope[PublicQuestion] */
         Envelope_PublicQuestion_: {
             data: components["schemas"]["PublicQuestion"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[QuestionDetail] */
+        Envelope_QuestionDetail_: {
+            data: components["schemas"]["QuestionDetail"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[RecomputeOut] */
+        Envelope_RecomputeOut_: {
+            data: components["schemas"]["RecomputeOut"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
+        /** Envelope[SourceOut] */
+        Envelope_SourceOut_: {
+            data: components["schemas"]["SourceOut"];
             /** Meta */
             meta?: {
                 [key: string]: unknown;
@@ -1208,6 +1822,17 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Envelope[list[dict[str, Any]]] */
+        Envelope_list_dict_str__Any___: {
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            }[];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
         /** ExamDetailOut */
         ExamDetailOut: {
             /** Active Syllabus Id */
@@ -1244,6 +1869,41 @@ export interface components {
             /** Support Level */
             support_level: string;
         };
+        /** ExamIn */
+        ExamIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Conducting Body */
+            conducting_body: string;
+            /** Description Md */
+            description_md?: string | null;
+            /** Languages */
+            languages?: ("en" | "hi")[];
+            /**
+             * Likely Under 18 Audience
+             * @default false
+             */
+            likely_under_18_audience: boolean;
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Short Name */
+            short_name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Support Level
+             * @default CATALOGUE_ONLY
+             * @enum {string}
+             */
+            support_level: "CATALOGUE_ONLY" | "PARTIAL" | "FULL";
+        };
         /** ExamOut */
         ExamOut: {
             category: components["schemas"]["CategoryOut"];
@@ -1270,6 +1930,51 @@ export interface components {
             slug: string;
             /** Support Level */
             support_level: string;
+        };
+        /** ExamPatch */
+        ExamPatch: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Conducting Body */
+            conducting_body: string;
+            /** Description Md */
+            description_md?: string | null;
+            /** Languages */
+            languages?: ("en" | "hi")[];
+            /**
+             * Likely Under 18 Audience
+             * @default false
+             */
+            likely_under_18_audience: boolean;
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Short Name */
+            short_name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Support Level
+             * @default CATALOGUE_ONLY
+             * @enum {string}
+             */
+            support_level: "CATALOGUE_ONLY" | "PARTIAL" | "FULL";
+            /** Version */
+            version: number;
+        };
+        /** ExamSyllabusIn */
+        ExamSyllabusIn: {
+            /**
+             * Syllabus Version Id
+             * Format: uuid
+             */
+            syllabus_version_id: string;
         };
         /** FlagOut */
         FlagOut: {
@@ -1304,6 +2009,35 @@ export interface components {
         ForgotIn: {
             /** Email */
             email: string;
+        };
+        /** GrantIn */
+        GrantIn: {
+            /**
+             * Allows Ai Processing
+             * @default false
+             */
+            allows_ai_processing: boolean;
+            /**
+             * Allows Commercial Use
+             * @default false
+             */
+            allows_commercial_use: boolean;
+            /**
+             * Allows Derivatives
+             * @default false
+             */
+            allows_derivatives: boolean;
+            /** Allows Public Display */
+            allows_public_display: boolean;
+            /**
+             * Allows Redistribution
+             * @default false
+             */
+            allows_redistribution: boolean;
+            /** Geographic Scope */
+            geographic_scope: string[];
+            /** Rights Expires At */
+            rights_expires_at?: string | null;
         };
         /** GuardianDecisionIn */
         GuardianDecisionIn: {
@@ -1383,6 +2117,80 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** KeyIn */
+        KeyIn: {
+            /** Answer Value */
+            answer_value: {
+                [key: string]: unknown;
+            };
+            /**
+             * Key Kind
+             * @enum {string}
+             */
+            key_kind: "OFFICIAL_PROVISIONAL" | "OFFICIAL_FINAL" | "LICENSED" | "EXPERT";
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /** KeyOut */
+        KeyOut: {
+            /** Answer Value */
+            answer_value: {
+                [key: string]: unknown;
+            };
+            /** Key Kind */
+            key_kind: string;
+            /** Source Id */
+            source_id: string | null;
+        };
+        /** LanguageOut */
+        LanguageOut: {
+            /** Is Original */
+            is_original: boolean;
+            /** Language */
+            language: string;
+            /** Options Markdown */
+            options_markdown: {
+                [key: string]: unknown;
+            };
+            /** Stem Markdown */
+            stem_markdown: string;
+            /** Translation Origin */
+            translation_origin: string;
+        };
+        /** LinkIn */
+        LinkIn: {
+            /**
+             * Contribution
+             * @enum {string}
+             */
+            contribution: "STEM" | "OPTIONS" | "ANSWER_KEY" | "ASSETS" | "TRANSLATION";
+            /** Page Reference */
+            page_reference?: string | null;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** LinkOut */
+        LinkOut: {
+            /** Contribution */
+            contribution: string;
+            /** Page Reference */
+            page_reference: string | null;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** LinksIn */
+        LinksIn: {
+            /** Links */
+            links: components["schemas"]["LinkIn"][];
+            /** Version */
+            version: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -1415,6 +2223,55 @@ export interface components {
             roles: string[];
             user: components["schemas"]["UserOut"];
         };
+        /** NodeIn */
+        NodeIn: {
+            /** Code */
+            code: string;
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "SUBJECT" | "CHAPTER" | "TOPIC" | "SUBTOPIC";
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** NodeMappingIn */
+        NodeMappingIn: {
+            /**
+             * From Node Id
+             * Format: uuid
+             */
+            from_node_id: string;
+            /**
+             * From Node Type
+             * @enum {string}
+             */
+            from_node_type: "SUBJECT" | "CHAPTER" | "TOPIC" | "SUBTOPIC";
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "SAME" | "RENAMED" | "SPLIT_INTO" | "MERGED_INTO" | "REMOVED";
+            /**
+             * To Node Id
+             * Format: uuid
+             */
+            to_node_id: string;
+            /**
+             * To Node Type
+             * @enum {string}
+             */
+            to_node_type: "SUBJECT" | "CHAPTER" | "TOPIC" | "SUBTOPIC";
+        };
         /** NodeOut */
         NodeOut: {
             /** Children */
@@ -1433,6 +2290,20 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** NodePatch */
+        NodePatch: {
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Version */
+            version: number;
+        };
         /** NoticeOut */
         NoticeOut: {
             /** Body Markdown */
@@ -1448,6 +2319,24 @@ export interface components {
             notice_type: string;
             /** Version */
             version: string;
+        };
+        /** OptionIn */
+        OptionIn: {
+            /** Body Markdown */
+            body_markdown: string;
+            /** Label */
+            label: string;
+            /** Side */
+            side?: ("LEFT" | "RIGHT") | null;
+        };
+        /** OptionOut */
+        OptionOut: {
+            /** Body Markdown */
+            body_markdown: string;
+            /** Label */
+            label: string;
+            /** Side */
+            side: string | null;
         };
         /** Page */
         Page: {
@@ -1495,6 +2384,58 @@ export interface components {
             data: components["schemas"]["PublicQuestion"][];
             meta: components["schemas"]["Page"];
         };
+        /** PagedEnvelope[QuestionSummary] */
+        PagedEnvelope_QuestionSummary_: {
+            /** Data */
+            data: components["schemas"]["QuestionSummary"][];
+            meta: components["schemas"]["Page"];
+        };
+        /** PagedEnvelope[SourceOut] */
+        PagedEnvelope_SourceOut_: {
+            /** Data */
+            data: components["schemas"]["SourceOut"][];
+            meta: components["schemas"]["Page"];
+        };
+        /** PaperIn */
+        PaperIn: {
+            /** Exam Date */
+            exam_date?: string | null;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Expected Marks */
+            expected_marks?: number | string | null;
+            /** Expected Question Count */
+            expected_question_count?: number | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /**
+             * Official Key Status
+             * @default NONE
+             * @enum {string}
+             */
+            official_key_status: "NONE" | "PROVISIONAL" | "FINAL";
+            /** Official Paper Source Id */
+            official_paper_source_id?: string | null;
+            /** Paper Code */
+            paper_code: string;
+            /** Pattern Id */
+            pattern_id?: string | null;
+            /** Session */
+            session?: string | null;
+            /** Set Label */
+            set_label?: string | null;
+            /** Shift */
+            shift?: string | null;
+            /** Year */
+            year: number;
+        };
         /** PaperOut */
         PaperOut: {
             coverage: components["schemas"]["CoverageOut"] | null;
@@ -1524,6 +2465,48 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** PaperPatch */
+        PaperPatch: {
+            /** Exam Date */
+            exam_date?: string | null;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Expected Marks */
+            expected_marks?: number | string | null;
+            /** Expected Question Count */
+            expected_question_count?: number | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /**
+             * Official Key Status
+             * @default NONE
+             * @enum {string}
+             */
+            official_key_status: "NONE" | "PROVISIONAL" | "FINAL";
+            /** Official Paper Source Id */
+            official_paper_source_id?: string | null;
+            /** Paper Code */
+            paper_code: string;
+            /** Pattern Id */
+            pattern_id?: string | null;
+            /** Session */
+            session?: string | null;
+            /** Set Label */
+            set_label?: string | null;
+            /** Shift */
+            shift?: string | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
@@ -1535,6 +2518,30 @@ export interface components {
             end_other_sessions: boolean;
             /** New Password */
             new_password: string;
+        };
+        /** PatternIn */
+        PatternIn: {
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Official Marking Scheme */
+            official_marking_scheme: {
+                [key: string]: unknown;
+            };
+            /** Sections */
+            sections?: components["schemas"]["SectionIn"][];
+            /** Source Reference */
+            source_reference: string;
+            /** Total Marks */
+            total_marks: number | string;
+            /** Valid From Year */
+            valid_from_year: number;
+            /** Valid To Year */
+            valid_to_year?: number | null;
         };
         /** PatternOut */
         PatternOut: {
@@ -1559,6 +2566,32 @@ export interface components {
             valid_from_year: number;
             /** Valid To Year */
             valid_to_year: number | null;
+        };
+        /** PatternPatch */
+        PatternPatch: {
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Official Marking Scheme */
+            official_marking_scheme: {
+                [key: string]: unknown;
+            };
+            /** Sections */
+            sections?: components["schemas"]["SectionIn"][];
+            /** Source Reference */
+            source_reference: string;
+            /** Total Marks */
+            total_marks: number | string;
+            /** Valid From Year */
+            valid_from_year: number;
+            /** Valid To Year */
+            valid_to_year?: number | null;
+            /** Version */
+            version: number;
         };
         /** PrivacyRequestIn */
         PrivacyRequestIn: {
@@ -1764,6 +2797,11 @@ export interface components {
             /** Translation Origin */
             translation_origin: string;
         };
+        /**
+         * PublicationStatus
+         * @enum {string}
+         */
+        PublicationStatus: "DRAFT" | "IN_REVIEW" | "APPROVED" | "PUBLISHED" | "WITHDRAWN" | "DROPPED_BY_AUTHORITY";
         /** PurposeDecision */
         PurposeDecision: {
             /** Grant */
@@ -1774,6 +2812,182 @@ export interface components {
              */
             purpose: "ACCOUNT" | "LEARNING_ANALYTICS" | "PRODUCT_ANALYTICS" | "EMAIL_UPDATES" | "PRIVATE_UPLOAD_PROCESSING" | "AI_EXPLANATIONS";
         };
+        /** QuestionDetail */
+        QuestionDetail: {
+            current: components["schemas"]["VersionOut"] | null;
+            /** Current Version Id */
+            current_version_id: string | null;
+            /** Difficulty */
+            difficulty: string | null;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Bonus */
+            is_bonus: boolean;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Links */
+            links: components["schemas"]["LinkOut"][];
+            /** Marks */
+            marks: string | null;
+            /** Negative Marks */
+            negative_marks: string | null;
+            /** Origin */
+            origin: string;
+            /** Paper Id */
+            paper_id: string | null;
+            /** Passage Id */
+            passage_id: string | null;
+            /** Presentation Tags */
+            presentation_tags: string[];
+            /** Publication Status */
+            publication_status: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published Version Id */
+            published_version_id: string | null;
+            /** Question Number */
+            question_number: string | null;
+            /** Question Type */
+            question_type: string;
+            /** Section Id */
+            section_id: string | null;
+            /** Topics */
+            topics: components["schemas"]["TopicOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Verification Status */
+            verification_status: string;
+            /** Version */
+            version: number;
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            content: components["schemas"]["ContentIn"];
+            /** Difficulty */
+            difficulty?: ("EASY" | "MEDIUM" | "HARD") | null;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /**
+             * Is Bonus
+             * @default false
+             */
+            is_bonus: boolean;
+            /** Marks */
+            marks?: number | string | null;
+            /** Negative Marks */
+            negative_marks?: number | string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "OFFICIAL_PYQ" | "LICENSED" | "EXPERT_VERIFIED";
+            /** Paper Id */
+            paper_id?: string | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /** Presentation Tags */
+            presentation_tags?: ("DIAGRAM" | "IMAGE" | "GRAPH" | "TABLE")[];
+            /** Question Number */
+            question_number?: string | null;
+            question_type: components["schemas"]["QuestionType"];
+            /** Section Id */
+            section_id?: string | null;
+        };
+        /** QuestionPatch */
+        QuestionPatch: {
+            content?: components["schemas"]["ContentIn"] | null;
+            /** Difficulty */
+            difficulty?: ("EASY" | "MEDIUM" | "HARD") | null;
+            /**
+             * Is Bonus
+             * @default false
+             */
+            is_bonus: boolean;
+            /** Marks */
+            marks?: number | string | null;
+            /** Negative Marks */
+            negative_marks?: number | string | null;
+            /** Paper Id */
+            paper_id?: string | null;
+            /** Passage Id */
+            passage_id?: string | null;
+            /** Presentation Tags */
+            presentation_tags?: ("DIAGRAM" | "IMAGE" | "GRAPH" | "TABLE")[];
+            /** Question Number */
+            question_number?: string | null;
+            /** Section Id */
+            section_id?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** QuestionSummary */
+        QuestionSummary: {
+            /** Current Version Id */
+            current_version_id: string | null;
+            /** Difficulty */
+            difficulty: string | null;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Bonus */
+            is_bonus: boolean;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Marks */
+            marks: string | null;
+            /** Negative Marks */
+            negative_marks: string | null;
+            /** Origin */
+            origin: string;
+            /** Paper Id */
+            paper_id: string | null;
+            /** Passage Id */
+            passage_id: string | null;
+            /** Presentation Tags */
+            presentation_tags: string[];
+            /** Publication Status */
+            publication_status: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published Version Id */
+            published_version_id: string | null;
+            /** Question Number */
+            question_number: string | null;
+            /** Question Type */
+            question_type: string;
+            /** Section Id */
+            section_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Verification Status */
+            verification_status: string;
+            /** Version */
+            version: number;
+        };
         /**
          * QuestionType
          * @enum {string}
@@ -1783,6 +2997,28 @@ export interface components {
         ReauthIn: {
             /** Password */
             password: string;
+        };
+        /** RecomputeIn */
+        RecomputeIn: {
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+        };
+        /** RecomputeOut */
+        RecomputeOut: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Papers */
+            papers: number;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -1824,6 +3060,11 @@ export interface components {
          * @enum {string}
          */
         Result: "CORRECT" | "PARTIAL" | "WRONG" | "UNATTEMPTED" | "NEEDS_REVIEW";
+        /**
+         * RightsStatus
+         * @enum {string}
+         */
+        RightsStatus: "PUBLIC_DOMAIN_VERIFIED" | "OPEN_LICENSE_VERIFIED" | "OFFICIAL_PERMISSION_VERIFIED" | "COMMERCIAL_LICENSE_VERIFIED" | "PERSONAL_PRIVATE_USE" | "PRIVATE_PROCESSING_ONLY" | "RIGHTS_UNKNOWN" | "RIGHTS_REJECTED" | "TAKEDOWN_PENDING" | "REMOVED";
         /** RoleChangeIn */
         RoleChangeIn: {
             /**
@@ -1840,6 +3081,26 @@ export interface components {
             role: "SUPER_ADMIN" | "ADMIN" | "CONTENT_MANAGER" | "QUESTION_REVIEWER" | "STUDENT" | "GUARDIAN";
             /** Version */
             version: number;
+        };
+        /** SectionIn */
+        SectionIn: {
+            /** Code */
+            code: string;
+            /** Marks */
+            marks?: number | string | null;
+            /** Name En */
+            name_en: string;
+            /** Name Hi */
+            name_hi?: string | null;
+            /** Question Count */
+            question_count?: number | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Time Limit Minutes */
+            time_limit_minutes?: number | null;
         };
         /** SectionOut */
         SectionOut: {
@@ -1877,6 +3138,166 @@ export interface components {
             rotated_at: string;
             /** User Agent Summary */
             user_agent_summary: string | null;
+        };
+        /** SourceIn */
+        SourceIn: {
+            /** Attribution Text */
+            attribution_text?: string | null;
+            /** Author */
+            author?: string | null;
+            /** Content Owner */
+            content_owner?: string | null;
+            /** Copyright Status */
+            copyright_status?: string | null;
+            /** Isbn */
+            isbn?: string | null;
+            /** Name */
+            name: string;
+            /** Official Url */
+            official_url?: string | null;
+            /** Owner Contact Address */
+            owner_contact_address?: string | null;
+            /** Owner Contact Email */
+            owner_contact_email?: string | null;
+            /** Owner Contact Name */
+            owner_contact_name?: string | null;
+            /** Publication Date */
+            publication_date?: string | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Site Policy Captured At */
+            site_policy_captured_at?: string | null;
+            /** Site Policy Text */
+            site_policy_text?: string | null;
+            /** Site Policy Url */
+            site_policy_url?: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "EXAM_AUTHORITY" | "PUBLISHER_BOOK" | "OPEN_LICENSED" | "PUBLIC_DOMAIN" | "EXAMVERSE_ORIGINAL" | "OTHER";
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Allows Ai Processing */
+            allows_ai_processing: boolean;
+            /** Allows Commercial Use */
+            allows_commercial_use: boolean;
+            /** Allows Derivatives */
+            allows_derivatives: boolean;
+            /** Allows Public Display */
+            allows_public_display: boolean;
+            /** Allows Redistribution */
+            allows_redistribution: boolean;
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Attribution Text */
+            attribution_text?: string | null;
+            /** Author */
+            author?: string | null;
+            /** Content Owner */
+            content_owner?: string | null;
+            /** Copyright Status */
+            copyright_status?: string | null;
+            /** Geographic Scope */
+            geographic_scope: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Isbn */
+            isbn?: string | null;
+            /** Legal Signoff Ref */
+            legal_signoff_ref: string | null;
+            /** Licence Name */
+            licence_name: string | null;
+            /** Licence Url */
+            licence_url: string | null;
+            /** Licence Version */
+            licence_version: string | null;
+            /** Name */
+            name: string;
+            /** Official Url */
+            official_url?: string | null;
+            /** Owner Contact Address */
+            owner_contact_address?: string | null;
+            /** Owner Contact Email */
+            owner_contact_email?: string | null;
+            /** Owner Contact Name */
+            owner_contact_name?: string | null;
+            /** Permission Document Key */
+            permission_document_key: string | null;
+            /** Publication Date */
+            publication_date?: string | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Rights Expires At */
+            rights_expires_at: string | null;
+            /** Rights Status */
+            rights_status: string;
+            /** Site Policy Captured At */
+            site_policy_captured_at?: string | null;
+            /** Site Policy Text */
+            site_policy_text?: string | null;
+            /** Site Policy Url */
+            site_policy_url?: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "EXAM_AUTHORITY" | "PUBLISHER_BOOK" | "OPEN_LICENSED" | "PUBLIC_DOMAIN" | "EXAMVERSE_ORIGINAL" | "OTHER";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** SourcePatch */
+        SourcePatch: {
+            /** Attribution Text */
+            attribution_text?: string | null;
+            /** Author */
+            author?: string | null;
+            /** Content Owner */
+            content_owner?: string | null;
+            /** Copyright Status */
+            copyright_status?: string | null;
+            /** Isbn */
+            isbn?: string | null;
+            /** Name */
+            name: string;
+            /** Official Url */
+            official_url?: string | null;
+            /** Owner Contact Address */
+            owner_contact_address?: string | null;
+            /** Owner Contact Email */
+            owner_contact_email?: string | null;
+            /** Owner Contact Name */
+            owner_contact_name?: string | null;
+            /** Publication Date */
+            publication_date?: string | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Site Policy Captured At */
+            site_policy_captured_at?: string | null;
+            /** Site Policy Text */
+            site_policy_text?: string | null;
+            /** Site Policy Url */
+            site_policy_url?: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "EXAM_AUTHORITY" | "PUBLISHER_BOOK" | "OPEN_LICENSED" | "PUBLIC_DOMAIN" | "EXAMVERSE_ORIGINAL" | "OTHER";
+            /** Version */
+            version: number;
         };
         /** SuspendIn */
         SuspendIn: {
@@ -1921,6 +3342,45 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** TopicIn */
+        TopicIn: {
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "SUBJECT" | "CHAPTER" | "TOPIC" | "SUBTOPIC";
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number | string;
+        };
+        /** TopicOut */
+        TopicOut: {
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
+            /** Node Type */
+            node_type: string;
+            /** Status */
+            status: string;
+            /** Weight */
+            weight: string;
+        };
+        /** TopicsIn */
+        TopicsIn: {
+            /** Topics */
+            topics: components["schemas"]["TopicIn"][];
+            /** Version */
+            version: number;
+        };
         /** TotpConfirmIn */
         TotpConfirmIn: {
             /** Code */
@@ -1939,6 +3399,32 @@ export interface components {
         TotpSetupOut: {
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** TransitionIn */
+        TransitionIn: {
+            /** Reason */
+            reason?: string | null;
+            /** Version */
+            version: number;
+        };
+        /** TranslationIn */
+        TranslationIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Options Markdown */
+            options_markdown?: {
+                [key: string]: string;
+            };
+            /** Stem Markdown */
+            stem_markdown: string;
+            /**
+             * Translation Origin
+             * @enum {string}
+             */
+            translation_origin: "OFFICIAL" | "HUMAN";
         };
         /** UserOut */
         UserOut: {
@@ -1975,6 +3461,66 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VersionIn */
+        VersionIn: {
+            /** Effective From Year */
+            effective_from_year: number;
+            /** Effective To Year */
+            effective_to_year?: number | null;
+            /** Slug */
+            slug: string;
+            /** Source Reference */
+            source_reference: string;
+            /** Title */
+            title: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Answer Spec */
+            answer_spec: {
+                [key: string]: unknown;
+            };
+            /** Change Reason */
+            change_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Locked */
+            is_locked: boolean;
+            key: components["schemas"]["KeyOut"] | null;
+            /** Languages */
+            languages: components["schemas"]["LanguageOut"][];
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+            /** Original Language */
+            original_language: string;
+            /** Stem Markdown */
+            stem_markdown: string;
+            /** Version No */
+            version_no: number;
+        };
+        /** VersionPatch */
+        VersionPatch: {
+            /** Effective From Year */
+            effective_from_year: number;
+            /** Effective To Year */
+            effective_to_year?: number | null;
+            /** Source Reference */
+            source_reference: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
         /** WithdrawIn */
         WithdrawIn: {
             /** Child User Id */
@@ -1992,6 +3538,35 @@ export interface components {
             /** Purpose */
             purpose: string;
         };
+        /** StatusIn */
+        examverse_api__rights__router_admin__StatusIn: {
+            grant?: components["schemas"]["GrantIn"] | null;
+            /** Legal Signoff Ref */
+            legal_signoff_ref?: string | null;
+            /** Licence Name */
+            licence_name?: string | null;
+            /** Licence Url */
+            licence_url?: string | null;
+            /** Licence Version */
+            licence_version?: string | null;
+            /** Permission Document Key */
+            permission_document_key?: string | null;
+            /** Reason */
+            reason: string;
+            to: components["schemas"]["RightsStatus"];
+            /** Version */
+            version: number;
+        };
+        /** StatusIn */
+        examverse_api__syllabus__router_admin__StatusIn: {
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "ACTIVE" | "RETIRED";
+            /** Version */
+            version: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -2001,6 +3576,309 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    recompute_coverage_api_v1_admin_coverage_recompute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecomputeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RecomputeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_api_v1_admin_exam_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pattern_api_v1_admin_exam_patterns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pattern_api_v1_admin_exam_patterns__pattern_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pattern_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exam_api_v1_admin_exams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exam_api_v1_admin_exams__exam_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_exam_api_v1_admin_exams__exam_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_papers_api_v1_admin_exams__exam_id__papers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_dict_str__Any___"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_exam_syllabus_api_v1_admin_exams__exam_id__syllabus_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamSyllabusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_flags_api_v1_admin_feature_flags_get: {
         parameters: {
             query?: never;
@@ -2056,6 +3934,74 @@ export interface operations {
             };
         };
     };
+    create_paper_api_v1_admin_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_paper_api_v1_admin_papers__paper_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     privacy_queue_api_v1_admin_privacy_requests_get: {
         parameters: {
             query?: {
@@ -2075,6 +4021,759 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PagedEnvelope_PrivacyRequestOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_admin_questions_get: {
+        parameters: {
+            query?: {
+                exam_id?: string | null;
+                paper_id?: string | null;
+                status?: components["schemas"]["PublicationStatus"] | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedEnvelope_QuestionSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_question_api_v1_admin_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_question_api_v1_admin_questions__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_QuestionDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_question_api_v1_admin_questions__question_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_admin_questions__question_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_admin_questions__question_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_admin_questions__question_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_sources_api_v1_admin_questions__question_id__sources_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_v1_admin_questions__question_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_topics_api_v1_admin_questions__question_id__topics_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_admin_questions__question_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_admin_sources_get: {
+        parameters: {
+            query?: {
+                rights_status?: components["schemas"]["RightsStatus"] | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedEnvelope_SourceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_source_api_v1_admin_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_api_v1_admin_sources__source_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SourceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_source_api_v1_admin_sources__source_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_admin_sources__source_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["examverse_api__rights__router_admin__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_version_api_v1_admin_syllabi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_version_api_v1_admin_syllabi__syllabus_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                syllabus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_node_api_v1_admin_syllabi__syllabus_id__nodes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                syllabus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_admin_syllabi__syllabus_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                syllabus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["examverse_api__syllabus__router_admin__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_node_mapping_api_v1_admin_syllabus_node_mappings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_node_api_v1_admin_syllabus_nodes__node_type___node_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_type: "SUBJECT" | "CHAPTER" | "TOPIC" | "SUBTOPIC";
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
                 };
             };
             /** @description Validation Error */

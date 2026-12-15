@@ -208,6 +208,59 @@
         "title": "AuditVerifyOut",
         "type": "object"
       },
+      "CategoryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "slug": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en"
+        ],
+        "title": "CategoryIn",
+        "type": "object"
+      },
       "CategoryOut": {
         "properties": {
           "name_en": {
@@ -407,6 +460,69 @@
         "title": "ConsentRecordOut",
         "type": "object"
       },
+      "ContentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_spec": {
+            "additionalProperties": true,
+            "title": "Answer Spec",
+            "type": "object"
+          },
+          "change_reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reason"
+          },
+          "key": {
+            "$ref": "#/components/schemas/KeyIn"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionIn"
+            },
+            "maxItems": 20,
+            "title": "Options",
+            "type": "array"
+          },
+          "original_language": {
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "title": "Original Language",
+            "type": "string"
+          },
+          "stem_markdown": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationIn"
+            },
+            "maxItems": 1,
+            "title": "Translations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "original_language",
+          "stem_markdown",
+          "answer_spec",
+          "key"
+        ],
+        "title": "ContentIn",
+        "type": "object"
+      },
       "CoverageOut": {
         "properties": {
           "last_recomputed_at": {
@@ -509,6 +625,46 @@
         "title": "CoverageSummaryOut",
         "type": "object"
       },
+      "Created": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "Created",
+        "type": "object"
+      },
+      "DeleteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "title": "DeleteIn",
+        "type": "object"
+      },
       "Envelope_AdminUserOut_": {
         "properties": {
           "data": {
@@ -558,6 +714,23 @@
           "data"
         ],
         "title": "Envelope[CheckOut]",
+        "type": "object"
+      },
+      "Envelope_Created_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Created"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[Created]",
         "type": "object"
       },
       "Envelope_ExamDetailOut_": {
@@ -762,6 +935,57 @@
           "data"
         ],
         "title": "Envelope[PublicQuestion]",
+        "type": "object"
+      },
+      "Envelope_QuestionDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuestionDetail"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[QuestionDetail]",
+        "type": "object"
+      },
+      "Envelope_RecomputeOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RecomputeOut"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[RecomputeOut]",
+        "type": "object"
+      },
+      "Envelope_SourceOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SourceOut"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[SourceOut]",
         "type": "object"
       },
       "Envelope_SyllabusOut_": {
@@ -981,6 +1205,28 @@
         "title": "Envelope[list[SessionOut]]",
         "type": "object"
       },
+      "Envelope_list_dict_str__Any___": {
+        "properties": {
+          "data": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[dict[str, Any]]]",
+        "type": "object"
+      },
       "ExamDetailOut": {
         "properties": {
           "active_syllabus_id": {
@@ -1103,6 +1349,114 @@
         "title": "ExamDetailOut",
         "type": "object"
       },
+      "ExamIn": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "conducting_body": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Conducting Body",
+            "type": "string"
+          },
+          "description_md": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Md"
+          },
+          "languages": {
+            "items": {
+              "enum": [
+                "en",
+                "hi"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Languages",
+            "type": "array"
+          },
+          "likely_under_18_audience": {
+            "default": false,
+            "title": "Likely Under 18 Audience",
+            "type": "boolean"
+          },
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^https://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "short_name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Short Name",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "support_level": {
+            "default": "CATALOGUE_ONLY",
+            "enum": [
+              "CATALOGUE_ONLY",
+              "PARTIAL",
+              "FULL"
+            ],
+            "title": "Support Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "slug",
+          "name_en",
+          "short_name",
+          "conducting_body"
+        ],
+        "title": "ExamIn",
+        "type": "object"
+      },
       "ExamOut": {
         "properties": {
           "category": {
@@ -1181,6 +1535,134 @@
           "is_demo"
         ],
         "title": "ExamOut",
+        "type": "object"
+      },
+      "ExamPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "conducting_body": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Conducting Body",
+            "type": "string"
+          },
+          "description_md": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Md"
+          },
+          "languages": {
+            "items": {
+              "enum": [
+                "en",
+                "hi"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Languages",
+            "type": "array"
+          },
+          "likely_under_18_audience": {
+            "default": false,
+            "title": "Likely Under 18 Audience",
+            "type": "boolean"
+          },
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^https://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "short_name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Short Name",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "support_level": {
+            "default": "CATALOGUE_ONLY",
+            "enum": [
+              "CATALOGUE_ONLY",
+              "PARTIAL",
+              "FULL"
+            ],
+            "title": "Support Level",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_id",
+          "slug",
+          "name_en",
+          "short_name",
+          "conducting_body",
+          "version"
+        ],
+        "title": "ExamPatch",
+        "type": "object"
+      },
+      "ExamSyllabusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "syllabus_version_id": {
+            "format": "uuid",
+            "title": "Syllabus Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "syllabus_version_id"
+        ],
+        "title": "ExamSyllabusIn",
         "type": "object"
       },
       "FlagOut": {
@@ -1279,6 +1761,63 @@
           "email"
         ],
         "title": "ForgotIn",
+        "type": "object"
+      },
+      "GrantIn": {
+        "additionalProperties": false,
+        "properties": {
+          "allows_ai_processing": {
+            "default": false,
+            "title": "Allows Ai Processing",
+            "type": "boolean"
+          },
+          "allows_commercial_use": {
+            "default": false,
+            "title": "Allows Commercial Use",
+            "type": "boolean"
+          },
+          "allows_derivatives": {
+            "default": false,
+            "title": "Allows Derivatives",
+            "type": "boolean"
+          },
+          "allows_public_display": {
+            "title": "Allows Public Display",
+            "type": "boolean"
+          },
+          "allows_redistribution": {
+            "default": false,
+            "title": "Allows Redistribution",
+            "type": "boolean"
+          },
+          "geographic_scope": {
+            "items": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Geographic Scope",
+            "type": "array"
+          },
+          "rights_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rights Expires At"
+          }
+        },
+        "required": [
+          "allows_public_display",
+          "geographic_scope"
+        ],
+        "title": "GrantIn",
         "type": "object"
       },
       "GuardianDecisionIn": {
@@ -1478,6 +2017,203 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "KeyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_value": {
+            "additionalProperties": true,
+            "title": "Answer Value",
+            "type": "object"
+          },
+          "key_kind": {
+            "enum": [
+              "OFFICIAL_PROVISIONAL",
+              "OFFICIAL_FINAL",
+              "LICENSED",
+              "EXPERT"
+            ],
+            "title": "Key Kind",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "required": [
+          "key_kind",
+          "answer_value"
+        ],
+        "title": "KeyIn",
+        "type": "object"
+      },
+      "KeyOut": {
+        "properties": {
+          "answer_value": {
+            "additionalProperties": true,
+            "title": "Answer Value",
+            "type": "object"
+          },
+          "key_kind": {
+            "title": "Key Kind",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "required": [
+          "key_kind",
+          "answer_value",
+          "source_id"
+        ],
+        "title": "KeyOut",
+        "type": "object"
+      },
+      "LanguageOut": {
+        "properties": {
+          "is_original": {
+            "title": "Is Original",
+            "type": "boolean"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "options_markdown": {
+            "additionalProperties": true,
+            "title": "Options Markdown",
+            "type": "object"
+          },
+          "stem_markdown": {
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "translation_origin": {
+            "title": "Translation Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "stem_markdown",
+          "options_markdown",
+          "is_original",
+          "translation_origin"
+        ],
+        "title": "LanguageOut",
+        "type": "object"
+      },
+      "LinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "contribution": {
+            "enum": [
+              "STEM",
+              "OPTIONS",
+              "ANSWER_KEY",
+              "ASSETS",
+              "TRANSLATION"
+            ],
+            "title": "Contribution",
+            "type": "string"
+          },
+          "page_reference": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Reference"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "contribution"
+        ],
+        "title": "LinkIn",
+        "type": "object"
+      },
+      "LinkOut": {
+        "properties": {
+          "contribution": {
+            "title": "Contribution",
+            "type": "string"
+          },
+          "page_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Reference"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "contribution",
+          "page_reference"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      },
+      "LinksIn": {
+        "additionalProperties": false,
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkIn"
+            },
+            "maxItems": 20,
+            "title": "Links",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "links"
+        ],
+        "title": "LinksIn",
+        "type": "object"
+      },
       "LoginIn": {
         "additionalProperties": false,
         "properties": {
@@ -1578,6 +2314,125 @@
         "title": "MeOut",
         "type": "object"
       },
+      "NodeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "node_type": {
+            "enum": [
+              "SUBJECT",
+              "CHAPTER",
+              "TOPIC",
+              "SUBTOPIC"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_type",
+          "code",
+          "name_en"
+        ],
+        "title": "NodeIn",
+        "type": "object"
+      },
+      "NodeMappingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "from_node_id": {
+            "format": "uuid",
+            "title": "From Node Id",
+            "type": "string"
+          },
+          "from_node_type": {
+            "enum": [
+              "SUBJECT",
+              "CHAPTER",
+              "TOPIC",
+              "SUBTOPIC"
+            ],
+            "title": "From Node Type",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "SAME",
+              "RENAMED",
+              "SPLIT_INTO",
+              "MERGED_INTO",
+              "REMOVED"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "to_node_id": {
+            "format": "uuid",
+            "title": "To Node Id",
+            "type": "string"
+          },
+          "to_node_type": {
+            "enum": [
+              "SUBJECT",
+              "CHAPTER",
+              "TOPIC",
+              "SUBTOPIC"
+            ],
+            "title": "To Node Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_node_type",
+          "from_node_id",
+          "to_node_type",
+          "to_node_id",
+          "relation"
+        ],
+        "title": "NodeMappingIn",
+        "type": "object"
+      },
       "NodeOut": {
         "properties": {
           "children": {
@@ -1627,6 +2482,45 @@
         "title": "NodeOut",
         "type": "object"
       },
+      "NodePatch": {
+        "additionalProperties": false,
+        "properties": {
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "name_en"
+        ],
+        "title": "NodePatch",
+        "type": "object"
+      },
       "NoticeOut": {
         "properties": {
           "body_markdown": {
@@ -1659,6 +2553,73 @@
           "body_markdown"
         ],
         "title": "NoticeOut",
+        "type": "object"
+      },
+      "OptionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body_markdown": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body Markdown",
+            "type": "string"
+          },
+          "label": {
+            "pattern": "^[A-Za-z0-9]{1,10}$",
+            "title": "Label",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "LEFT",
+                  "RIGHT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "label",
+          "body_markdown"
+        ],
+        "title": "OptionIn",
+        "type": "object"
+      },
+      "OptionOut": {
+        "properties": {
+          "body_markdown": {
+            "title": "Body Markdown",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "label",
+          "side",
+          "body_markdown"
+        ],
+        "title": "OptionOut",
         "type": "object"
       },
       "Page": {
@@ -1803,6 +2764,196 @@
         "title": "PagedEnvelope[PublicQuestion]",
         "type": "object"
       },
+      "PagedEnvelope_QuestionSummary_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionSummary"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PagedEnvelope[QuestionSummary]",
+        "type": "object"
+      },
+      "PagedEnvelope_SourceOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PagedEnvelope[SourceOut]",
+        "type": "object"
+      },
+      "PaperIn": {
+        "additionalProperties": false,
+        "properties": {
+          "exam_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "expected_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Marks"
+          },
+          "expected_question_count": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Question Count"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "official_key_status": {
+            "default": "NONE",
+            "enum": [
+              "NONE",
+              "PROVISIONAL",
+              "FINAL"
+            ],
+            "title": "Official Key Status",
+            "type": "string"
+          },
+          "official_paper_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Paper Source Id"
+          },
+          "paper_code": {
+            "pattern": "^[A-Za-z0-9_-]{1,20}$",
+            "title": "Paper Code",
+            "type": "string"
+          },
+          "pattern_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Id"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "set_label": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Label"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "year",
+          "paper_code"
+        ],
+        "title": "PaperIn",
+        "type": "object"
+      },
       "PaperOut": {
         "properties": {
           "coverage": {
@@ -1914,6 +3065,161 @@
         "title": "PaperOut",
         "type": "object"
       },
+      "PaperPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "exam_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "expected_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Marks"
+          },
+          "expected_question_count": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Question Count"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "official_key_status": {
+            "default": "NONE",
+            "enum": [
+              "NONE",
+              "PROVISIONAL",
+              "FINAL"
+            ],
+            "title": "Official Key Status",
+            "type": "string"
+          },
+          "official_paper_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Paper Source Id"
+          },
+          "paper_code": {
+            "pattern": "^[A-Za-z0-9_-]{1,20}$",
+            "title": "Paper Code",
+            "type": "string"
+          },
+          "pattern_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Id"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "set_label": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Label"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "year",
+          "paper_code",
+          "version"
+        ],
+        "title": "PaperPatch",
+        "type": "object"
+      },
       "PasswordChangeIn": {
         "additionalProperties": false,
         "properties": {
@@ -1940,6 +3246,82 @@
           "new_password"
         ],
         "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PatternIn": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_minutes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "official_marking_scheme": {
+            "additionalProperties": true,
+            "title": "Official Marking Scheme",
+            "type": "object"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionIn"
+            },
+            "maxItems": 30,
+            "title": "Sections",
+            "type": "array"
+          },
+          "source_reference": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "total_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Total Marks"
+          },
+          "valid_from_year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Valid From Year",
+            "type": "integer"
+          },
+          "valid_to_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To Year"
+          }
+        },
+        "required": [
+          "exam_id",
+          "valid_from_year",
+          "duration_minutes",
+          "total_marks",
+          "official_marking_scheme",
+          "source_reference"
+        ],
+        "title": "PatternIn",
         "type": "object"
       },
       "PatternOut": {
@@ -2000,6 +3382,87 @@
           "sections"
         ],
         "title": "PatternOut",
+        "type": "object"
+      },
+      "PatternPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_minutes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "official_marking_scheme": {
+            "additionalProperties": true,
+            "title": "Official Marking Scheme",
+            "type": "object"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionIn"
+            },
+            "maxItems": 30,
+            "title": "Sections",
+            "type": "array"
+          },
+          "source_reference": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "total_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Total Marks"
+          },
+          "valid_from_year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Valid From Year",
+            "type": "integer"
+          },
+          "valid_to_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To Year"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "valid_from_year",
+          "duration_minutes",
+          "total_marks",
+          "official_marking_scheme",
+          "source_reference",
+          "version"
+        ],
+        "title": "PatternPatch",
         "type": "object"
       },
       "PrivacyRequestIn": {
@@ -2632,6 +4095,18 @@
         "title": "PublicTranslation",
         "type": "object"
       },
+      "PublicationStatus": {
+        "enum": [
+          "DRAFT",
+          "IN_REVIEW",
+          "APPROVED",
+          "PUBLISHED",
+          "WITHDRAWN",
+          "DROPPED_BY_AUTHORITY"
+        ],
+        "title": "PublicationStatus",
+        "type": "string"
+      },
       "PurposeDecision": {
         "additionalProperties": false,
         "properties": {
@@ -2657,6 +4132,706 @@
           "grant"
         ],
         "title": "PurposeDecision",
+        "type": "object"
+      },
+      "QuestionDetail": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version Id"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_bonus": {
+            "title": "Is Bonus",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "negative_marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Marks"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Id"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "presentation_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Presentation Tags",
+            "type": "array"
+          },
+          "publication_status": {
+            "title": "Publication Status",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version Id"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "question_type": {
+            "title": "Question Type",
+            "type": "string"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicOut"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "exam_id",
+          "paper_id",
+          "question_number",
+          "section_id",
+          "passage_id",
+          "question_type",
+          "origin",
+          "difficulty",
+          "marks",
+          "negative_marks",
+          "is_bonus",
+          "presentation_tags",
+          "publication_status",
+          "verification_status",
+          "is_demo",
+          "current_version_id",
+          "published_version_id",
+          "published_at",
+          "updated_at",
+          "current",
+          "links",
+          "topics"
+        ],
+        "title": "QuestionDetail",
+        "type": "object"
+      },
+      "QuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ContentIn"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EASY",
+                  "MEDIUM",
+                  "HARD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "is_bonus": {
+            "default": false,
+            "title": "Is Bonus",
+            "type": "boolean"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "negative_marks": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Marks"
+          },
+          "origin": {
+            "enum": [
+              "OFFICIAL_PYQ",
+              "LICENSED",
+              "EXPERT_VERIFIED"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Id"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "presentation_tags": {
+            "items": {
+              "enum": [
+                "DIAGRAM",
+                "IMAGE",
+                "GRAPH",
+                "TABLE"
+              ],
+              "type": "string"
+            },
+            "title": "Presentation Tags",
+            "type": "array"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "question_type": {
+            "$ref": "#/components/schemas/QuestionType"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          }
+        },
+        "required": [
+          "exam_id",
+          "question_type",
+          "origin",
+          "content"
+        ],
+        "title": "QuestionIn",
+        "type": "object"
+      },
+      "QuestionPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContentIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EASY",
+                  "MEDIUM",
+                  "HARD"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "is_bonus": {
+            "default": false,
+            "title": "Is Bonus",
+            "type": "boolean"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "negative_marks": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Marks"
+          },
+          "paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Id"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "presentation_tags": {
+            "items": {
+              "enum": [
+                "DIAGRAM",
+                "IMAGE",
+                "GRAPH",
+                "TABLE"
+              ],
+              "type": "string"
+            },
+            "title": "Presentation Tags",
+            "type": "array"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "QuestionPatch",
+        "type": "object"
+      },
+      "QuestionSummary": {
+        "properties": {
+          "current_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version Id"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_bonus": {
+            "title": "Is Bonus",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "negative_marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Marks"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Id"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "presentation_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Presentation Tags",
+            "type": "array"
+          },
+          "publication_status": {
+            "title": "Publication Status",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version Id"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "question_type": {
+            "title": "Question Type",
+            "type": "string"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "exam_id",
+          "paper_id",
+          "question_number",
+          "section_id",
+          "passage_id",
+          "question_type",
+          "origin",
+          "difficulty",
+          "marks",
+          "negative_marks",
+          "is_bonus",
+          "presentation_tags",
+          "publication_status",
+          "verification_status",
+          "is_demo",
+          "current_version_id",
+          "published_version_id",
+          "published_at",
+          "updated_at"
+        ],
+        "title": "QuestionSummary",
         "type": "object"
       },
       "QuestionType": {
@@ -2691,6 +4866,48 @@
           "password"
         ],
         "title": "ReauthIn",
+        "type": "object"
+      },
+      "RecomputeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exam_id"
+        ],
+        "title": "RecomputeIn",
+        "type": "object"
+      },
+      "RecomputeOut": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam_id",
+          "papers",
+          "by_status"
+        ],
+        "title": "RecomputeOut",
         "type": "object"
       },
       "RegisterIn": {
@@ -2787,6 +5004,22 @@
         "title": "Result",
         "type": "string"
       },
+      "RightsStatus": {
+        "enum": [
+          "PUBLIC_DOMAIN_VERIFIED",
+          "OPEN_LICENSE_VERIFIED",
+          "OFFICIAL_PERMISSION_VERIFIED",
+          "COMMERCIAL_LICENSE_VERIFIED",
+          "PERSONAL_PRIVATE_USE",
+          "PRIVATE_PROCESSING_ONLY",
+          "RIGHTS_UNKNOWN",
+          "RIGHTS_REJECTED",
+          "TAKEDOWN_PENDING",
+          "REMOVED"
+        ],
+        "title": "RightsStatus",
+        "type": "string"
+      },
       "RoleChangeIn": {
         "additionalProperties": false,
         "properties": {
@@ -2828,6 +5061,87 @@
           "action"
         ],
         "title": "RoleChangeIn",
+        "type": "object"
+      },
+      "SectionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z0-9_-]{1,20}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "name_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "question_count": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Count"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          }
+        },
+        "required": [
+          "code",
+          "name_en"
+        ],
+        "title": "SectionIn",
         "type": "object"
       },
       "SectionOut": {
@@ -2937,6 +5251,776 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SourceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Text"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "content_owner": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Owner"
+          },
+          "copyright_status": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copyright Status"
+          },
+          "isbn": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9X-]{10,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "owner_contact_address": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Address"
+          },
+          "owner_contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Email"
+          },
+          "owner_contact_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Name"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "site_policy_captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Captured At"
+          },
+          "site_policy_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Text"
+          },
+          "site_policy_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Url"
+          },
+          "source_kind": {
+            "enum": [
+              "EXAM_AUTHORITY",
+              "PUBLISHER_BOOK",
+              "OPEN_LICENSED",
+              "PUBLIC_DOMAIN",
+              "EXAMVERSE_ORIGINAL",
+              "OTHER"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_kind",
+          "name"
+        ],
+        "title": "SourceIn",
+        "type": "object"
+      },
+      "SourceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allows_ai_processing": {
+            "title": "Allows Ai Processing",
+            "type": "boolean"
+          },
+          "allows_commercial_use": {
+            "title": "Allows Commercial Use",
+            "type": "boolean"
+          },
+          "allows_derivatives": {
+            "title": "Allows Derivatives",
+            "type": "boolean"
+          },
+          "allows_public_display": {
+            "title": "Allows Public Display",
+            "type": "boolean"
+          },
+          "allows_redistribution": {
+            "title": "Allows Redistribution",
+            "type": "boolean"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "attribution_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Text"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "content_owner": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Owner"
+          },
+          "copyright_status": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copyright Status"
+          },
+          "geographic_scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Geographic Scope",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "isbn": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9X-]{10,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn"
+          },
+          "legal_signoff_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Signoff Ref"
+          },
+          "licence_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Name"
+          },
+          "licence_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Url"
+          },
+          "licence_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Version"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "owner_contact_address": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Address"
+          },
+          "owner_contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Email"
+          },
+          "owner_contact_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Name"
+          },
+          "permission_document_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission Document Key"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "rights_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rights Expires At"
+          },
+          "rights_status": {
+            "title": "Rights Status",
+            "type": "string"
+          },
+          "site_policy_captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Captured At"
+          },
+          "site_policy_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Text"
+          },
+          "site_policy_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Url"
+          },
+          "source_kind": {
+            "enum": [
+              "EXAM_AUTHORITY",
+              "PUBLISHER_BOOK",
+              "OPEN_LICENSED",
+              "PUBLIC_DOMAIN",
+              "EXAMVERSE_ORIGINAL",
+              "OTHER"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_kind",
+          "name",
+          "id",
+          "version",
+          "is_demo",
+          "rights_status",
+          "permission_document_key",
+          "licence_name",
+          "licence_url",
+          "licence_version",
+          "legal_signoff_ref",
+          "allows_public_display",
+          "allows_commercial_use",
+          "allows_redistribution",
+          "allows_ai_processing",
+          "allows_derivatives",
+          "geographic_scope",
+          "rights_expires_at",
+          "approved_by",
+          "approved_at",
+          "updated_at"
+        ],
+        "title": "SourceOut",
+        "type": "object"
+      },
+      "SourcePatch": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution_text": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Text"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "content_owner": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Owner"
+          },
+          "copyright_status": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copyright Status"
+          },
+          "isbn": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9X-]{10,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "owner_contact_address": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Address"
+          },
+          "owner_contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Email"
+          },
+          "owner_contact_name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Contact Name"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "site_policy_captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Captured At"
+          },
+          "site_policy_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Text"
+          },
+          "site_policy_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Policy Url"
+          },
+          "source_kind": {
+            "enum": [
+              "EXAM_AUTHORITY",
+              "PUBLISHER_BOOK",
+              "OPEN_LICENSED",
+              "PUBLIC_DOMAIN",
+              "EXAMVERSE_ORIGINAL",
+              "OTHER"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_kind",
+          "name",
+          "version"
+        ],
+        "title": "SourcePatch",
         "type": "object"
       },
       "SuspendIn": {
@@ -3053,6 +6137,98 @@
         "title": "TokenIn",
         "type": "object"
       },
+      "TopicIn": {
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "enum": [
+              "SUBJECT",
+              "CHAPTER",
+              "TOPIC",
+              "SUBTOPIC"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "node_type",
+          "node_id"
+        ],
+        "title": "TopicIn",
+        "type": "object"
+      },
+      "TopicOut": {
+        "properties": {
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_type",
+          "node_id",
+          "weight",
+          "status"
+        ],
+        "title": "TopicOut",
+        "type": "object"
+      },
+      "TopicsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicIn"
+            },
+            "maxItems": 20,
+            "title": "Topics",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "topics"
+        ],
+        "title": "TopicsIn",
+        "type": "object"
+      },
       "TotpConfirmIn": {
         "additionalProperties": false,
         "properties": {
@@ -3107,6 +6283,78 @@
           "otpauth_uri"
         ],
         "title": "TotpSetupOut",
+        "type": "object"
+      },
+      "TransitionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "TransitionIn",
+        "type": "object"
+      },
+      "TranslationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "options_markdown": {
+            "patternProperties": {
+              "^[A-Za-z0-9]{1,10}$": {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "title": "Options Markdown",
+            "type": "object"
+          },
+          "stem_markdown": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "translation_origin": {
+            "enum": [
+              "OFFICIAL",
+              "HUMAN"
+            ],
+            "title": "Translation Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "stem_markdown",
+          "translation_origin"
+        ],
+        "title": "TranslationIn",
         "type": "object"
       },
       "UserOut": {
@@ -3205,6 +6453,202 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_from_year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Effective From Year",
+            "type": "integer"
+          },
+          "effective_to_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To Year"
+          },
+          "slug": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_reference": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "effective_from_year",
+          "source_reference"
+        ],
+        "title": "VersionIn",
+        "type": "object"
+      },
+      "VersionOut": {
+        "properties": {
+          "answer_spec": {
+            "additionalProperties": true,
+            "title": "Answer Spec",
+            "type": "object"
+          },
+          "change_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reason"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_locked": {
+            "title": "Is Locked",
+            "type": "boolean"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageOut"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "original_language": {
+            "title": "Original Language",
+            "type": "string"
+          },
+          "stem_markdown": {
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "original_language",
+          "stem_markdown",
+          "answer_spec",
+          "is_locked",
+          "change_reason",
+          "created_by",
+          "created_at",
+          "options",
+          "key",
+          "languages"
+        ],
+        "title": "VersionOut",
+        "type": "object"
+      },
+      "VersionPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_from_year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Effective From Year",
+            "type": "integer"
+          },
+          "effective_to_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To Year"
+          },
+          "source_reference": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "title",
+          "effective_from_year",
+          "source_reference"
+        ],
+        "title": "VersionPatch",
+        "type": "object"
+      },
       "WithdrawIn": {
         "additionalProperties": false,
         "properties": {
@@ -3256,6 +6700,128 @@
         ],
         "title": "WithdrawOut",
         "type": "object"
+      },
+      "examverse_api__rights__router_admin__StatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "grant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrantIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legal_signoff_ref": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Signoff Ref"
+          },
+          "licence_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Name"
+          },
+          "licence_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "pattern": "^https?://",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Url"
+          },
+          "licence_version": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Version"
+          },
+          "permission_document_key": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9/._-]{1,300}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission Document Key"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RightsStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "to",
+          "reason"
+        ],
+        "title": "StatusIn",
+        "type": "object"
+      },
+      "examverse_api__syllabus__router_admin__StatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "enum": [
+              "ACTIVE",
+              "RETIRED"
+            ],
+            "title": "To",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "to"
+        ],
+        "title": "StatusIn",
+        "type": "object"
       }
     }
   },
@@ -3265,6 +6831,429 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/coverage/recompute": {
+      "post": {
+        "description": "Recount every paper of the exam from the question bank (verified records only). A few aggregate queries per\nexam, so it runs in the request; it moves to a worker if an exam ever has thousands of papers.",
+        "operationId": "recompute_coverage_api_v1_admin_coverage_recompute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecomputeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RecomputeOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recompute Coverage",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exam-categories": {
+      "post": {
+        "operationId": "create_category_api_v1_admin_exam_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Category",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exam-patterns": {
+      "post": {
+        "operationId": "create_pattern_api_v1_admin_exam_patterns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatternIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Pattern",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exam-patterns/{pattern_id}": {
+      "patch": {
+        "operationId": "update_pattern_api_v1_admin_exam_patterns__pattern_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pattern_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pattern Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatternPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Pattern",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exams": {
+      "post": {
+        "operationId": "create_exam_api_v1_admin_exams_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Exam",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exams/{exam_id}": {
+      "patch": {
+        "operationId": "update_exam_api_v1_admin_exams__exam_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Exam",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exams/{exam_id}/delete": {
+      "post": {
+        "description": "Soft delete: the exam leaves public pages at once; rows stay for audit.",
+        "operationId": "delete_exam_api_v1_admin_exams__exam_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Exam",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exams/{exam_id}/papers": {
+      "get": {
+        "description": "Every paper of an exam for staff screens, including ids and versions needed for edits (max 500).",
+        "operationId": "admin_papers_api_v1_admin_exams__exam_id__papers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_dict_str__Any___"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Papers",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/exams/{exam_id}/syllabus": {
+      "put": {
+        "description": "Point an exam at an ACTIVE syllabus version. The previous mapping stays, inactive, for history.",
+        "operationId": "set_exam_syllabus_api_v1_admin_exams__exam_id__syllabus_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamSyllabusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Exam Syllabus",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
     "/api/v1/admin/feature-flags": {
       "get": {
         "operationId": "list_flags_api_v1_admin_feature_flags_get",
@@ -3338,6 +7327,100 @@
         ]
       }
     },
+    "/api/v1/admin/papers": {
+      "post": {
+        "operationId": "create_paper_api_v1_admin_papers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Paper",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/papers/{paper_id}": {
+      "patch": {
+        "operationId": "update_paper_api_v1_admin_papers__paper_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Paper",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
     "/api/v1/admin/privacy-requests": {
       "get": {
         "operationId": "privacy_queue_api_v1_admin_privacy_requests_get",
@@ -3397,6 +7480,1201 @@
         "summary": "Privacy Queue",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/questions": {
+      "get": {
+        "description": "Bank questions, newest first; filter by exam, paper or workflow state (the review queue is status=IN_REVIEW).",
+        "operationId": "list_questions_api_v1_admin_questions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paper_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Paper Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PublicationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedEnvelope_QuestionSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Questions",
+        "tags": [
+          "admin-questions"
+        ]
+      },
+      "post": {
+        "operationId": "create_question_api_v1_admin_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Question",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}": {
+      "get": {
+        "operationId": "get_question_api_v1_admin_questions__question_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_QuestionDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Question",
+        "tags": [
+          "admin-questions"
+        ]
+      },
+      "patch": {
+        "operationId": "update_question_api_v1_admin_questions__question_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Question",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/approve": {
+      "post": {
+        "operationId": "approve_api_v1_admin_questions__question_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/publish": {
+      "post": {
+        "operationId": "publish_api_v1_admin_questions__question_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/reject": {
+      "post": {
+        "operationId": "reject_api_v1_admin_questions__question_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/sources": {
+      "put": {
+        "description": "Replace the question's source links. Publication later requires every linked source to be cleared.",
+        "operationId": "set_sources_api_v1_admin_questions__question_id__sources_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Sources",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/submit": {
+      "post": {
+        "operationId": "submit_api_v1_admin_questions__question_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/topics": {
+      "put": {
+        "operationId": "set_topics_api_v1_admin_questions__question_id__topics_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Topics",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_api_v1_admin_questions__question_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/sources": {
+      "get": {
+        "description": "Newest first (UUIDv7 ids sort by creation time).",
+        "operationId": "list_sources_api_v1_admin_sources_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "rights_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RightsStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rights Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedEnvelope_SourceOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sources",
+        "tags": [
+          "admin-rights"
+        ]
+      },
+      "post": {
+        "operationId": "create_source_api_v1_admin_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Source",
+        "tags": [
+          "admin-rights"
+        ]
+      }
+    },
+    "/api/v1/admin/sources/{source_id}": {
+      "get": {
+        "operationId": "get_source_api_v1_admin_sources__source_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SourceOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Source",
+        "tags": [
+          "admin-rights"
+        ]
+      },
+      "patch": {
+        "description": "Descriptive fields only. Status, evidence and permissions change only through the status route.",
+        "operationId": "update_source_api_v1_admin_sources__source_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourcePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Source",
+        "tags": [
+          "admin-rights"
+        ]
+      }
+    },
+    "/api/v1/admin/sources/{source_id}/status": {
+      "post": {
+        "operationId": "change_status_api_v1_admin_sources__source_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/examverse_api__rights__router_admin__StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Status",
+        "tags": [
+          "admin-rights"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabi": {
+      "post": {
+        "operationId": "create_version_api_v1_admin_syllabi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Version",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabi/{syllabus_id}": {
+      "patch": {
+        "operationId": "update_version_api_v1_admin_syllabi__syllabus_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "syllabus_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Syllabus Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Version",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabi/{syllabus_id}/nodes": {
+      "post": {
+        "operationId": "create_node_api_v1_admin_syllabi__syllabus_id__nodes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "syllabus_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Syllabus Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Node",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabi/{syllabus_id}/status": {
+      "post": {
+        "operationId": "change_status_api_v1_admin_syllabi__syllabus_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "syllabus_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Syllabus Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/examverse_api__syllabus__router_admin__StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Status",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabus-node-mappings": {
+      "post": {
+        "description": "How a node of an older version relates to one of a newer version, so trends can span syllabus changes.",
+        "operationId": "create_node_mapping_api_v1_admin_syllabus_node_mappings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeMappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Node Mapping",
+        "tags": [
+          "admin-syllabus"
+        ]
+      }
+    },
+    "/api/v1/admin/syllabus-nodes/{node_type}/{node_id}": {
+      "patch": {
+        "description": "Names and order only: the code and key stay, because tags refer to them.",
+        "operationId": "update_node_api_v1_admin_syllabus_nodes__node_type___node_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "SUBJECT",
+                "CHAPTER",
+                "TOPIC",
+                "SUBTOPIC"
+              ],
+              "title": "Node Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Node",
+        "tags": [
+          "admin-syllabus"
         ]
       }
     },
