@@ -1,0 +1,10 @@
+# gitleaks configuration: the default rules plus reviewed false positives only.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Reviewed 2026-12-15: a rules file in the first commit says 'S3-compatible object storage'; generic-api-key matched the phrase, not a secret."
+condition = "AND"
+commits = ["e83c572e56e128bf804e0e8daa230a7c0a375960"]
+regexTarget = "line"
+regexes = ['''S3-compatible object storage''']

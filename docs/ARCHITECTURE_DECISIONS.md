@@ -167,7 +167,7 @@ written approval** as a separate unmodified service (Q3).
 
 ## ADR-024 Separate app factories so the exam path cannot import AI code
 **Status:** Accepted (M1, 2026-12-15)
-**Context.** The exam role must never import AI, OCR or similarity code (project rules). With one `create_app`, the exam
+**Context.** The exam role must never import AI, OCR or similarity code (docs/PROJECT_RULES.md). With one `create_app`, the exam
 process imported every router, and so every module those routers import.
 **Decision.** `app_base.base_app()` holds the shared construction (logging, lifespan, CSRF dependency, error handlers,
 request middleware). `main.create_app` builds the full API; `app_exam.create_exam_app` builds the exam pool from the
