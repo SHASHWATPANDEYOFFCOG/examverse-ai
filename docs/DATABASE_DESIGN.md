@@ -417,6 +417,9 @@ INDEX (question_id); INDEX (document_id)
 | DESCRIPTIVE | `{word_limit?, rubric_id?}` | `{model_answer_md?, rubric?}` | `{text}` — scored by reviewer/rubric, excluded from auto-score (ADR-022) |
 | CODING | `{language_options[], starter_code?}` | `{expected_output?\|correct_option_ids?}` | `{code, language}` or choice; execution sandbox deferred (ADR-021) |
 
+As built (ADR-039): options are named by **label** within a version, not by option id; field names are in
+`examverse_api/questions/types.py` (`option_labels`, `correct`, `accepted` rules `EXACT`/`RANGE`/`ABS_TOL`/`REL_TOL`).
+
 Marking rules live in the exam pattern (`official_marking_scheme`) or the mock (`mock_tests.marking_scheme`), never
 in code. Example rule set per type: `{correct: +2, wrong: -0.66, unattempted: 0, partial: {mode: NONE|PER_CORRECT_IF_NO_WRONG|PROPORTIONAL}}`.
 

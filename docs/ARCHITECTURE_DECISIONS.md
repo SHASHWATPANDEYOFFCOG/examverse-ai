@@ -392,3 +392,33 @@ and the Q5 decision.
 - `test_no_minor_is_registered_where_no_guardian_can_be_verified`, `test_minor_registration_flag_is_guarded` and
   `test_no_guardian_verification_in_deployed_environments`.
 - Removing any one of the three locks fails a test (mutation-checked on 15 Dec 2026).
+
+## ADR-039 Answer keys name options by label; one pure scorer serves practice and exams
+**Status:** Accepted (M2)
+**Context.** DATABASE_DESIGN §4.1 sketched `answer_spec` and keys with option ids. Option rows get generated UUIDs
+when a version is written, so a key written before its options (import, review edits, a re-import of the same
+paper) would have to be rewritten after every insert. Scoring is also needed in two places: practice reveal in M2,
+and attempt scoring in M6.
+**Decision.**
+1. Specs, keys and responses refer to options by **label** within a version: `A`–`E`, or by side for match columns.
+   The labels are unique per version and side (`question_options_label_uq`). A new version is a new label space,
+   so labels are never ambiguous.
+2. `examverse_api/questions/` holds pure types and functions with no I/O, AI, OCR or HTTP:
+   - `types.py`: discriminated unions on `type` for all 12 question types.
+   - `validation.py`: spec/key/response cross-checks.
+   - `marking.py`: rules and schemes read from data only, with precedence section+type → section → type → default.
+   - `scoring.py`: Decimal-only scoring.
+   - `hashing.py`.
+   The exam path may import this package in M6, and the import-linter contract keeps AI modules out of it.
+3. Typed numbers are plain decimal notation only (no exponents or separators). A malformed number scores WRONG,
+   not an error, so an attempt can always be scored. DESCRIPTIVE answers, and code with no stated output, are
+   NEEDS_REVIEW with no marks. Code is never executed (ADR-021, ADR-022).
+4. Partial credit has three modes, all set by data (`NONE`, `PER_CORRECT_IF_NO_WRONG` with an optional
+   `per_option`, `PROPORTIONAL`). No exam's scheme appears in code.
+**Consequences.** A scorer change is a change for practice and exams together, and is covered by one test file.
+Bonus and dropped questions are decided by the attempt scorer in M6, not per response.
+**Tests.**
+- `tests/unit/test_question_domain.py`: store round trip, answer validation and scoring for every type, plus
+  refused keys and responses, marking precedence, number parsing, the content hash and coverage.
+- Mutation-checked: removing the no-wrong-pick guard, making relative tolerance exclusive, and dropping the
+  one-to-one check each fail it.
