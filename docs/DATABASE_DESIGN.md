@@ -951,6 +951,38 @@ CREATE VIEW questions.v_public_questions WITH (security_barrier) AS SELECT ... W
 in as `app_public_ro`. Rule: **every public read path uses the public pool** (enforced by a FastAPI dependency
 `PublicDB` and a test that enumerates public routes).
 
+#### As built in migration 0003 (M2)
+
+The predicate above is unchanged; its packaging differs where PostgreSQL required it:
+
+- **No whole-row function in a policy.** The `questions.questions` policy writes the predicate inline and calls
+  `questions.question_rights_allow_public(id)` for the source check. Child tables use `SECURITY DEFINER` helpers
+  that take an id: `question_id_is_public`, `version_is_public` (true only for the question's *published* version,
+  so draft revisions stay hidden), and `passage_is_public`. The helpers run as the owner, which bypasses RLS, so the
+  policies cannot recurse.
+- **RLS is default-deny for every role without a policy,** so `app_rw` gets an explicit `rw_all` policy on each
+  RLS table. Staff screens therefore still see drafts and blocked rows.
+- **`app_public_ro` cannot read `rights.question_sources` at all.** It reads `rights.v_public_sources` instead:
+  name, kind, attribution and licence of cleared sources only, with no contact details and no evidence keys.
+  Public answers also require `is_authoritative` and a cleared answer source.
+- **EXECUTE on functions in `rights` and `questions` is revoked from PUBLIC.** `app_public_ro` has EXECUTE only on
+  the five helpers its policies call. `rights.question_is_displayable` goes to `app_rw` now; `app_exam` gets it with
+  the rest of its grants in M6.
+- **Catalogue tables** (`exam_categories`, `exams`, `question_papers`) hide soft-deleted rows from the public role.
+  Syllabus tables have no RLS, because they hold no rights-bearing content.
+- **Invariants in the database.**
+  - Locked versions reject UPDATE and DELETE, and their options, answers and languages reject any change.
+  - A trigger keeps demo questions and real sources apart.
+  - CHECK constraints enforce three rules:
+    - Verified rights need an approver plus evidence (a permission key or licence URL).
+    - `STUDENT_UPLOAD` sources are `PERSONAL_PRIVATE_USE` only, and `PRIVATE_UPLOAD` questions are `OWNER_PRIVATE`.
+    - `PUBLISHED` requires `BANK`, a published version, a `published_at` and `VERIFIED`.
+- **Login role.** `examverse_public` (in `app_public_ro`) joins `examverse_app` and `examverse_exam`, in the Compose
+  init script, the migrate job's grants and the test cluster.
+- **Tests:** `tests/integration/test_catalogue_rights_db.py`. It reads 11 rights cases through the real public role,
+  covers takedown without republishing, staff-only functions, immutability and the CHECKs. Mutation-checked:
+  dropping the India scope or opening `question_versions` fails the suite.
+
 ### Audit log immutability
 
 ```sql
@@ -975,7 +1007,7 @@ and upgrade on a copy of the previous milestone's seeded schema).
 | Milestone | Migrations |
 | --- | --- |
 | M1 Foundation | Extensions (`citext`, `pg_trgm`, `btree_gist`; `pgcrypto` not needed with PostgreSQL 18's native `uuidv7()`; `vector` moves to M4 because the Windows development PostgreSQL has no pgvector and nothing uses it before embeddings); schemas; DB roles and grants; `identity.*`; `platform.audit_logs` (+ immutability trigger), `feature_flags`, `system_settings`, `outbox_events`, `notifications`, `idempotency_keys` (0002); seed roles, privacy notice v1 (en/hi), feature flags (Gemini off) |
-| M2 Catalogue and bank | `catalogue.*`, `syllabus.*`, `questions.*`, `rights.question_sources`, `content_attributions`; `solutions.question_explanations`, `question_solution_versions`; `workspace.student_bookmarks`, `student_notes`; RLS policies, `v_public_questions`, `source_allows_public`; demo seed (all `is_demo = true`) |
+| M2 Catalogue and bank | 0003: `catalogue.*`, `syllabus.*`, `questions.*` (without `question_provenance`, which needs `documents.*`), `rights.question_sources`, `content_attributions`; RLS policies, `v_public_sources`, `source_allows_public`; demo seed (all `is_demo = true`). Moved by the M2 plan: solutions tables to M4 (written with AI-assisted explanations under review), bookmarks and notes to M7 (workspace) |
 | M3 Ingestion and rights | `documents.*`; `rights.content_licenses`, `content_permissions`, `book_licenses`, `copyright_complaints`, `takedown_requests`, `content_review_history`; `solutions.answer_key_versions`; `review.review_queue`; `questions.question_provenance` FKs to documents |
 | M4 AI and similarity | `ai.*`; FK `questions.question_topics.classification_id → ai.ai_classifications` (added `NOT VALID`, then validated); `similarity.question_embeddings` (HNSW), `question_minhash`, `question_similarities`; `documents.document_question_matches` |
 | M5 Analytics | `analytics.analytics_snapshots`; verified-record views; `app_readonly_analytics` grants |

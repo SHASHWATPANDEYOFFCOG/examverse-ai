@@ -6,7 +6,8 @@ Two modes:
   `~/.examverse-tools/pgsql/bin`) on a free port, in a temp directory, and remove it afterwards.
 
 Either way a fresh database is created with: owner role (runs migrations), `examverse_app` login in `app_rw`
-(what the API uses) and `examverse_exam` login in `app_exam`. Tests therefore run with production privileges.
+(what the API uses), `examverse_exam` login in `app_exam` and
+`examverse_public` login in `app_public_ro`. Tests therefore run with production privileges.
 """
 
 from __future__ import annotations
@@ -51,6 +52,10 @@ class TestDatabase:
     @property
     def exam_url(self) -> str:
         return self.url("examverse_exam", "exam")
+
+    @property
+    def public_url(self) -> str:
+        return self.url("examverse_public", "public")
 
 
 def _free_port() -> int:
@@ -120,7 +125,11 @@ async def _setup(admin_url: str, db_name: str) -> None:
 async def _create_login_roles(admin_url_db: str) -> None:
     conn = await asyncpg.connect(admin_url_db)
     try:
-        for user, pw, group in (("examverse_app", "app", "app_rw"), ("examverse_exam", "exam", "app_exam")):
+        for user, pw, group in (
+            ("examverse_app", "app", "app_rw"),
+            ("examverse_exam", "exam", "app_exam"),
+            ("examverse_public", "public", "app_public_ro"),
+        ):
             await conn.execute(
                 f"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{user}') THEN "  # noqa: S608 - constant names above
                 f"CREATE ROLE {user} LOGIN PASSWORD '{pw}'; END IF; END $$;"

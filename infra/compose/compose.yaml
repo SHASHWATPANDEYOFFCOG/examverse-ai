@@ -34,6 +34,7 @@ services:
       EXAMVERSE_DB_OWNER_PASSWORD: ${EXAMVERSE_DB_OWNER_PASSWORD:?set in .env}
       EXAMVERSE_DB_APP_PASSWORD: ${EXAMVERSE_DB_APP_PASSWORD:?set in .env}
       EXAMVERSE_DB_EXAM_PASSWORD: ${EXAMVERSE_DB_EXAM_PASSWORD:?set in .env}
+      EXAMVERSE_DB_PUBLIC_PASSWORD: ${EXAMVERSE_DB_PUBLIC_PASSWORD:?set in .env}
     volumes:
       - pgdata:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
@@ -89,7 +90,7 @@ services:
     image: examverse-api:dev
     environment:
       EXAMVERSE_MIGRATION_DATABASE_URL: postgresql+asyncpg://examverse_owner:${EXAMVERSE_DB_OWNER_PASSWORD}@postgres:5432/examverse
-      EXAMVERSE_DB_LOGIN_GRANTS: examverse_app:app_rw,examverse_exam:app_exam
+      EXAMVERSE_DB_LOGIN_GRANTS: examverse_app:app_rw,examverse_exam:app_exam,examverse_public:app_public_ro
     command: ["sh", "-c", "alembic upgrade head && python -m examverse_api.ops.grants"]
     depends_on:
       postgres: { condition: service_healthy }
