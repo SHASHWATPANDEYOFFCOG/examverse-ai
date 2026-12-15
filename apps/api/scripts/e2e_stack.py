@@ -1,7 +1,8 @@
 """Local end-to-end stack. Development and test only: the environment is forced to "test".
 
 Starts a temporary PostgreSQL cluster (tests/pgcluster.py), migrates it, serves the API on 127.0.0.1:8000 with
-keys generated for this run only, seeds one ADMIN-role account and enables under-18 registration. Then it either
+keys generated for this run only, seeds ADMIN-role accounts (one plain, one per narrow viewport with two-step sign-in
+on) and enables under-18 registration. Then it either
 runs the command given after `--` (normally Playwright) and shuts everything down, or serves until Ctrl+C.
 
 The stack owns the lifecycle so the temporary cluster is always stopped, even on Windows where a parent process
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import os
 import secrets
 import subprocess
@@ -31,6 +33,9 @@ PORT = int(os.environ.get("E2E_API_PORT", "8000"))
 WEB_ORIGIN = os.environ.get("E2E_WEB_ORIGIN", "http://localhost:3000")
 ADMIN_EMAIL = "e2e-admin@example.test"
 ADMIN_PASSWORD = f"e2e {secrets.token_urlsafe(18)}"  # per run, never written to disk
+# Admins with two-step sign-in already on, one per narrow viewport project, so the admin pages are checked at every
+# width (the main admin test enrols TOTP itself at 1280). One account per width: a TOTP step is accepted only once.
+WIDTH_ADMINS = {w: f"e2e-admin-{w}@example.test" for w in ("w360", "w768")}
 
 
 def _key() -> str:
@@ -84,21 +89,18 @@ async def _seed(app: Any, owner_url: str) -> None:
             "account_type": "STUDENT",
             "consents": [{"purpose": "ACCOUNT", "notice_id": notice_id}],
         }
-        r = await http.post("/api/v1/auth/register", json=body, headers=csrf)
-        if r.status_code != 202:
-            problem = r.json()
-            fields = [e.get("pointer") or e.get("field") for e in problem.get("errors", [])]
-            raise RuntimeError(f"seed register failed: {r.status_code} {problem.get('code')} {fields}")
-        mails = (await http.get("/api/v1/dev/mailbox", params={"to": ADMIN_EMAIL})).json()["data"]
-        link = next(m["payload"]["link"] for m in mails if m["template_key"] == "verify_email")
-        token = link.split("token=", 1)[1]
-        r = await http.post("/api/v1/auth/verify-email", json={"token": token}, headers=csrf)
-        if r.status_code != 204:
-            raise RuntimeError(f"seed verify failed: {r.status_code}")
-        r = await http.post("/api/v1/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD}, headers=csrf)
-        if r.status_code != 200:
-            raise RuntimeError(f"seed login failed: {r.status_code}")
-        user_id = r.json()["data"]["user"]["id"]
+        user_id = await _register_and_sign_in(http, csrf, body)
+        width_ids: dict[str, tuple[str, str]] = {}
+        for width, email in WIDTH_ADMINS.items():
+            async with httpx.AsyncClient(
+                transport=transport, base_url="https://api.e2e.test", headers={"Origin": WEB_ORIGIN}
+            ) as other:
+                (await other.get("/api/v1/auth/csrf")).raise_for_status()
+                other_csrf = {"X-CSRF-Token": other.cookies.get("__Host-ev_csrf") or ""}
+                uid = await _register_and_sign_in(
+                    other, other_csrf, {**body, "email": email, "display_name": f"E2E Admin {width}"}
+                )
+                width_ids[width] = (uid, await _enrol_totp(other, other_csrf))
 
     engine = create_async_engine(owner_url)
     try:
@@ -110,6 +112,14 @@ async def _seed(app: Any, owner_url: str) -> None:
                 ),
                 {"u": user_id},
             )
+            for uid, _secret in width_ids.values():
+                await conn.execute(
+                    text(
+                        "INSERT INTO identity.user_roles (user_id, role_id) "
+                        "SELECT CAST(:u AS uuid), id FROM identity.roles WHERE code = 'ADMIN'"
+                    ),
+                    {"u": uid},
+                )
             await conn.execute(
                 text("UPDATE platform.feature_flags SET enabled = true WHERE key = :k"),
                 {"k": flags.MINOR_REGISTRATION},
@@ -117,6 +127,47 @@ async def _seed(app: Any, owner_url: str) -> None:
     finally:
         await engine.dispose()
     flags.clear_cache()
+    global WIDTH_ADMIN_ENV
+    WIDTH_ADMIN_ENV = json.dumps(
+        {w: {"email": WIDTH_ADMINS[w], "totp_secret": secret} for w, (_uid, secret) in width_ids.items()}
+    )
+
+
+async def _register_and_sign_in(http: Any, csrf: dict[str, str], body: dict[str, Any]) -> str:
+    email = body["email"]
+    r = await http.post("/api/v1/auth/register", json=body, headers=csrf)
+    if r.status_code != 202:
+        problem = r.json()
+        fields = [e.get("pointer") or e.get("field") for e in problem.get("errors", [])]
+        raise RuntimeError(f"seed register failed: {r.status_code} {problem.get('code')} {fields}")
+    mails = (await http.get("/api/v1/dev/mailbox", params={"to": email})).json()["data"]
+    link = next(m["payload"]["link"] for m in mails if m["template_key"] == "verify_email")
+    token = link.split("token=", 1)[1]
+    r = await http.post("/api/v1/auth/verify-email", json={"token": token}, headers=csrf)
+    if r.status_code != 204:
+        raise RuntimeError(f"seed verify failed: {r.status_code}")
+    r = await http.post("/api/v1/auth/login", json={"email": email, "password": body["password"]}, headers=csrf)
+    if r.status_code != 200:
+        raise RuntimeError(f"seed login failed: {r.status_code}")
+    return str(r.json()["data"]["user"]["id"])
+
+
+async def _enrol_totp(http: Any, csrf: dict[str, str]) -> str:
+    """Turn on two-step sign-in for the signed-in seed account; returns the secret (test-only, this run only)."""
+    import pyotp
+
+    csrf = {"X-CSRF-Token": http.cookies.get("__Host-ev_csrf") or ""}  # login issued a fresh CSRF cookie
+    r = await http.post("/api/v1/auth/totp/setup", json={"password": ADMIN_PASSWORD}, headers=csrf)
+    if r.status_code != 200:
+        raise RuntimeError(f"seed totp setup failed: {r.status_code}")
+    secret = pyotp.parse_uri(r.json()["data"]["otpauth_uri"]).secret
+    r = await http.post("/api/v1/auth/totp/confirm", json={"code": pyotp.TOTP(secret).now()}, headers=csrf)
+    if r.status_code != 204:
+        raise RuntimeError(f"seed totp confirm failed: {r.status_code}")
+    return str(secret)
+
+
+WIDTH_ADMIN_ENV = "{}"
 
 
 def _child_env() -> dict[str, str]:
@@ -125,6 +176,7 @@ def _child_env() -> dict[str, str]:
         {
             "E2E_ADMIN_EMAIL": ADMIN_EMAIL,
             "E2E_ADMIN_PASSWORD": ADMIN_PASSWORD,
+            "E2E_WIDTH_ADMINS": WIDTH_ADMIN_ENV,
             "E2E_WEB_ORIGIN": WEB_ORIGIN,
             "EXAMVERSE_API_ORIGIN": f"http://{HOST}:{PORT}",
         }

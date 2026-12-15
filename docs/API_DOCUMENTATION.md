@@ -49,9 +49,9 @@ Shapes are abbreviated: `{}` fields list only the important members; full schema
 | Method | Path | Roles | Request → Response |
 | --- | --- | --- | --- |
 | GET | `/auth/csrf` | PUB | → 204 and a fresh `__Host-ev_csrf` cookie |
-| POST | `/auth/register` | PUB | `{email, password, display_name, date_of_birth, preferred_language, account_type, consents: [{purpose, notice_id}]}` → **202 `{status: "check_email"}` always**, so registration never reveals whether an email exists (an existing address gets a notice by email instead). Adults must send ACCOUNT consent for the current GENERAL notice. Under 18 → `PENDING_GUARDIAN_CONSENT` (and refused while `identity.minor_registration.enabled` is off). 10/h |
+| POST | `/auth/register` | PUB | `{email, password, display_name, date_of_birth, preferred_language, account_type, consents: [{purpose, notice_id}]}` → **202 `{status: "check_email"}` always**, so registration never reveals whether an email exists (an existing address gets a notice by email instead). Adults must send ACCOUNT consent for the current GENERAL notice. Under 18 → `PENDING_GUARDIAN_CONSENT`; refused with 403 `minor_registration_unavailable` while `identity.minor_registration.enabled` is off **or** no guardian verification method exists in this environment (none in production yet, Q5), before anything is stored (ADR-038). 10/h |
 | POST | `/auth/verify-email` | PUB | `{token}` → 204. 30/h |
-| POST | `/auth/login` | PUB | `{email, password, totp_code?}` → 200 `{user, roles, requires_totp}` + cookies. The password is always checked. A wrong email, a wrong password and a locked account all give the same 401 `invalid_credentials` (ADR-034). Lockout pauses sign-in for 15 min after repeated failures. 20 per 5 min per IP |
+| POST | `/auth/login` | PUB | `{email, password, totp_code?}` → 200 `{user, roles, requires_totp}` + cookies. The password is always checked. A wrong email, a wrong password and a locked account all give the same 401 `invalid_credentials` (ADR-034). Lockout: after 5 failures sign-in pauses for 30 s, doubling up to 60 min. 20 per 5 min per IP; 10 per 15 min per submitted email (429, also for unknown addresses) |
 | POST | `/auth/refresh` | cookie | → 204, rotates the refresh token. If the previous token arrives within 20 s of its rotation (two tabs), only a new access token is set. Later reuse revokes the whole family → 401 `session_revoked` (ADR-033). 60/min |
 | POST | `/auth/logout` | any | Revokes session; response sets `Clear-Site-Data: "cache", "storage"` |
 | POST | `/auth/password/forgot` | PUB | `{email}` → 202 always, including when the mail provider is down (no account enumeration). 10/h |
@@ -228,7 +228,7 @@ All staff routes also need two-step sign-in in the current session (`otp`); with
 | GET | `/audit` | AD, SA | (The spec's K3 calls this `/admin/audit-logs`; the built path is `/audit`, and the UI page is `/admin/audit`.) Filters: `entity_type`, `entity_id`, `actor`, `from`, `to`; cursor paginated; read-only |
 | GET | `/audit/verify` | AD, SA | Recomputes the hash chain → `{ok, rows_checked, first_bad_row_id}` |
 | GET | `/admin/feature-flags` | AD, SA | All flags |
-| PATCH | `/admin/feature-flags/{key}` | AD, SA (SA only for protected flags) | `{version, enabled, reason, legal_review_ref?}`; stale `version` → 409; enabling Gemini needs SA and a legal review reference; audited |
+| PATCH | `/admin/feature-flags/{key}` | AD, SA (SA only for protected flags) | `{version, enabled, reason, legal_review_ref?}`; stale `version` → 409; only SA may change Gemini or under-18 registration, and enabling either needs a legal review reference; under-18 registration also cannot be enabled where no guardian verification method exists (409 `guardian_verification_unavailable`); audited |
 | GET/PATCH | `/admin/settings` | SA | **Not built yet** (system settings table exists; no endpoint in M1) |
 | GET | `/admin/privacy-requests` | AD, SA | DSR queue with due dates |
 
@@ -261,7 +261,7 @@ All staff routes also need two-step sign-in in the current session (`otp`); with
 
 | Class | Limit (initial, tuned by load tests) |
 | --- | --- |
-| Login | 20 per 5 min per IP (implemented) plus per-account lockout after repeated failures (answered as 401) |
+| Login | 20 per 5 min per IP and 10 per 15 min per submitted email (implemented), plus lockout after 5 failures: 30 s doubling up to 60 min (answered as 401) |
 | Signed-in requests | 600 per 5 min per user (implemented, `EXAMVERSE_USER_RATE_LIMIT`) |
 | Re-authenticated staff actions | 10 per 10 min (implemented) |
 | Register / password forgot / password reset | 10/hour per IP (implemented) |

@@ -297,3 +297,62 @@ async def test_verification_unavailable_outside_dev() -> None:
 
     assert verifier_for(deployed_settings("staging")) is None
     assert verifier_for(deployed_settings("production")) is None
+
+
+async def test_no_minor_is_registered_where_no_guardian_can_be_verified(
+    client: Api, minors_enabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The flag alone is not enough: with no verification method (production today, Q5) a minor's account could never
+    # be consented, so registration refuses before anything about the child is stored.
+    from examverse_api.identity import service
+
+    monkeypatch.setattr(service, "guardian_verification_available", lambda settings: False)
+    email = unique_email("minor-noverifier")
+    r = await register(client, email=email, dob=MINOR_DOB)
+    assert r.status_code == 403 and problem_code(r) == "minor_registration_unavailable"
+    assert await mailbox(client, email) == []
+
+
+async def test_minor_registration_flag_is_guarded(
+    make_client: Any, owner_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from examverse_api.identity import router_admin
+    from tests.conftest import staff
+
+    url = f"/api/v1/admin/feature-flags/{FLAG}"
+
+    async def current() -> dict[str, Any]:
+        rows = (await sa.api.get("/api/v1/admin/feature-flags")).json()["data"]
+        flag: dict[str, Any] = next(f for f in rows if f["key"] == FLAG)
+        return flag
+
+    ad = await staff(make_client, owner_engine, "ADMIN")
+    sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
+    flag = await current()
+    assert flag["protected"] is True and flag["enabled"] is False
+    body = {"version": flag["version"], "enabled": True, "reason": "open minors", "legal_review_ref": "LR-9"}
+    # An ADMIN cannot open under-18 registration at all.
+    r = await ad.api.patch(url, body)
+    assert r.status_code == 403
+    # A SUPER_ADMIN needs a legal review reference ...
+    r = await sa.api.patch(url, {k: v for k, v in body.items() if k != "legal_review_ref"})
+    assert r.status_code == 422 and problem_code(r) == "legal_review_required"
+    # ... and a guardian verification method that exists in this environment.
+    monkeypatch.setattr(router_admin, "guardian_verification_available", lambda settings: False)
+    r = await sa.api.patch(url, body)
+    assert r.status_code == 409 and problem_code(r) == "guardian_verification_unavailable"
+    assert (await current())["enabled"] is False
+    # Where one exists (development and test), a super admin with a reference can open it, and close it again.
+    monkeypatch.undo()
+    r = await sa.api.patch(url, body)
+    assert r.status_code == 200 and r.json()["data"]["enabled"] is True
+    r = await sa.api.patch(url, {"version": flag["version"] + 1, "enabled": False, "reason": "close again"})
+    assert r.status_code == 200 and r.json()["data"]["enabled"] is False
+
+
+def test_no_guardian_verification_in_deployed_environments() -> None:
+    from examverse_api.identity.guardian_verifier import guardian_verification_available
+    from tests.conftest import deployed_settings
+
+    assert guardian_verification_available(deployed_settings("production")) is False
+    assert guardian_verification_available(deployed_settings("staging")) is False

@@ -66,7 +66,7 @@ egress) · TB5 third-party AI (content only, no personal data).
 | T20 | Under-18 processing without consent | Identity | Account state gate in auth dependency: `PENDING_GUARDIAN_CONSENT` users can reach only consent/privacy endpoints | PRIVACY_AND_DPDP §5 |
 | T21 | Guardian impersonation (child "consents" as guardian) | Consent | Verified adult method, guardian account separate from child, different contact required, manual review fallback, audit | PRIVACY_AND_DPDP §5 |
 | T22 | Denial of service on exam traffic from ingestion/AI load | Infra | Separate exam pool, own DB pool, bulkheads, queue isolation | v5.0.0-15.2.x |
-| T23 | Supply-chain compromise | Build | Lockfiles, pinned images by digest, licence + advisory scans, minimal base images, CI with least-privilege tokens | v5.0.0-15.2.1 |
+| T23 | Supply-chain compromise | Build | Lockfiles; Compose service images pinned to version tags, but Dockerfile base images use floating tags (`python:3.13-slim`, `node:24-alpine`) and **nothing is pinned by digest yet** (follow-up, security L9), gitleaks download checked against its SHA-256, licence + advisory scans (pip-audit, pnpm audit), minimal base images, CI with least-privilege tokens | v5.0.0-15.2.1 |
 
 ## 4. Key controls (specification for Milestone 1+)
 
@@ -80,7 +80,7 @@ egress) · TB5 third-party AI (content only, no personal data).
 - **Recovery (as built in M1):** a lost authenticator is reset by a SUPER_ADMIN, or an ADMIN for non-admin accounts,
   through `POST /admin/users/{id}/totp-reset`. The reset needs the acting admin's password and a reason, ends the
   target's sessions and is audited. **Not built yet:** 10 single-use recovery codes stored hashed (follow-up).
-- Lockout: after repeated failures the account is paused for 15 min. The response is the same 401 as a wrong password
+- Lockout: after 5 failures sign-in pauses for 30 s, doubling with each further failure up to 60 min. Separately, more than 10 attempts in 15 min for one submitted email address answer 429 `rate_limited`, whether or not the address has an account. A paused account answers with the same 401 as a wrong password
   or an unknown email (ADR-034), so it does not reveal that the account exists. **Known gap:** anyone can lock a known
   account; keying on account plus IP is a follow-up.
 - Email verification and password reset tokens: 256-bit random, stored as SHA-256, single use, 30–60 min expiry.

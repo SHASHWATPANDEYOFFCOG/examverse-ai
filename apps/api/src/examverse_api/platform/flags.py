@@ -7,6 +7,7 @@ import time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from examverse_api.core.errors import Problem
 from examverse_api.platform.models import FeatureFlag
 
 MINOR_REGISTRATION = "identity.minor_registration.enabled"
@@ -41,3 +42,15 @@ async def lock(session: AsyncSession, key: str) -> FeatureFlag | None:
     return (
         await session.execute(select(FeatureFlag).where(FeatureFlag.key == key).with_for_update())
     ).scalar_one_or_none()
+
+
+async def change(session: AsyncSession, flag: FeatureFlag, *, enabled: bool, version: int) -> bool:
+    """Apply a change to a flag locked with `lock`, checking the caller's version. Returns the previous value.
+    The caller records the audit entry and commits; the cache is cleared after commit."""
+    if flag.version != version:
+        raise Problem(409, "version_conflict", "This flag changed since you loaded it. Reload and try again.")
+    before = flag.enabled
+    flag.enabled = enabled
+    flag.version += 1
+    await session.flush()
+    return before

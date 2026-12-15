@@ -23,6 +23,7 @@ from examverse_api.core.pagination import Cursor, Limit, decode_cursor, encode_c
 from examverse_api.core.ratelimit import rate_limit
 from examverse_api.identity import service
 from examverse_api.identity.deps import Principal, require_user
+from examverse_api.identity.guardian_verifier import guardian_verification_available
 from examverse_api.identity.models import (
     STAFF_ROLES,
     AccountState,
@@ -43,14 +44,15 @@ from examverse_api.identity.schemas import (
     TotpResetIn,
 )
 from examverse_api.platform import audit, flags
-from examverse_api.platform.models import FeatureFlag
+from examverse_api.platform.models import FeatureFlag  # read-only, for the response shape
 
 router = APIRouter(tags=["admin"])
 
 AdminUser = Annotated[Principal, Depends(require_user(roles=[RoleCode.ADMIN, RoleCode.SUPER_ADMIN]))]
 PROTECTED_ROLES = frozenset({RoleCode.SUPER_ADMIN, RoleCode.ADMIN})
-# Flags only SUPER_ADMIN may change; enabling Gemini also needs a legal review reference (project rules, ADR on Gemini).
-PROTECTED_FLAGS = {flags.GEMINI: "legal_review_ref"}
+# Flags only SUPER_ADMIN may change, and only with a legal review reference to enable: Gemini (provider terms and
+# under-18 users, project rules) and under-18 registration (guardian verification needs counsel, PROGRESS Q5).
+PROTECTED_FLAGS = {flags.GEMINI: "legal_review_ref", flags.MINOR_REGISTRATION: "legal_review_ref"}
 
 
 async def _admin_user_out(db: SessionDep, user: User) -> AdminUserOut:
@@ -362,11 +364,13 @@ async def patch_flag(key: str, data: FlagPatchIn, principal: AdminUser, db: Sess
                 "legal_review_required",
                 errors=[{"field": "legal_review_ref", "message": "Enabling this needs a legal review reference."}],
             )
-    if f.version != data.version:
-        raise Problem(409, "version_conflict", "This flag changed since you loaded it. Reload and try again.")
-    before = f.enabled
-    f.enabled = data.enabled
-    f.version += 1
+    if key == flags.MINOR_REGISTRATION and data.enabled and not guardian_verification_available(get_settings()):
+        raise Problem(
+            409,
+            "guardian_verification_unavailable",
+            "Under-18 registration cannot open until a guardian verification method is configured.",
+        )
+    before = await flags.change(db, f, enabled=data.enabled, version=data.version)
     await audit.record(
         db,
         actor=principal.actor(),

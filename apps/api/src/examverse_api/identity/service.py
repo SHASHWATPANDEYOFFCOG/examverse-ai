@@ -18,6 +18,7 @@ from examverse_api.core.errors import Problem
 from examverse_api.core.ids import new_id, utcnow
 from examverse_api.core.ratelimit import client_ip, get_limiter
 from examverse_api.identity import passwords, signed, totp
+from examverse_api.identity.guardian_verifier import guardian_verification_available
 from examverse_api.identity.models import (
     STAFF_ROLES,
     TOTP_REQUIRED_ROLES,
@@ -118,7 +119,11 @@ async def register(db: AsyncSession, settings: Settings, mailer: Mailer, data: R
             "guardian_must_be_adult",
             errors=[{"field": "date_of_birth", "message": "A guardian must be 18 or older."}],
         )
-    if band is AgeBand.MINOR and not await flags.is_enabled(db, flags.MINOR_REGISTRATION):
+    # Two independent locks: the flag, and a guardian verification method that actually exists here (Q5). Without one
+    # a minor's account could never be consented, so nothing about them is collected.
+    if band is AgeBand.MINOR and not (
+        guardian_verification_available(settings) and await flags.is_enabled(db, flags.MINOR_REGISTRATION)
+    ):
         raise Problem(403, "minor_registration_unavailable", "Registration for users under 18 is not open yet.")
     passwords.check_policy(data.password, email=data.email, display_name=data.display_name)
     if await passwords.is_breached(settings, data.password):

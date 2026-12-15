@@ -104,3 +104,50 @@ test("admin enrols two-step sign-in, then manages a user and checks the audit lo
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
 });
+
+// Admin pages at the narrow widths, signed in as an admin whose two-step sign-in the stack set up in advance.
+test("admin pages fit and stay accessible at narrow widths", async ({ page }) => {
+  const width = test.info().project.name;
+  test.skip(width === "w1280", "covered by the full admin flow above");
+  const accounts = JSON.parse(process.env.E2E_WIDTH_ADMINS ?? "{}") as Record<
+    string,
+    { email: string; totp_secret: string }
+  >;
+  const account = accounts[width];
+  test.skip(!account, "run through `pnpm e2e`, which seeds these accounts");
+
+  await signInViaUi(page, account!.email, ADMIN_PASSWORD);
+  // The stack used the current 30 s step to enrol, and a step is accepted once: sign in with the next one.
+  await page
+    .getByLabel("Six-digit code from your authenticator app")
+    .fill(totp(account!.totp_secret, Date.now() + 30_000));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "Admin overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Feature flags" })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+
+  await page.goto("/admin/users");
+  await expect(page).toHaveTitle("Users · Admin · ExamVerse");
+  await expect(page.getByText(/Roles: /).first()).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  // The confirmation dialog fits a phone screen too.
+  await page
+    .getByRole("button", { name: /^Suspend / })
+    .first()
+    .click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  await page.goto("/admin/audit");
+  await expect(page.getByRole("table")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+});

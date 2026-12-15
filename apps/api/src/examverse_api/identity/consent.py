@@ -9,9 +9,7 @@ Production has no verifier until the owner and counsel choose the method (PROGRE
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 from datetime import timedelta
-from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +18,10 @@ from examverse_api.core.config import Settings
 from examverse_api.core.crypto import random_token, sha256
 from examverse_api.core.errors import Problem
 from examverse_api.core.ids import new_id, utcnow
+from examverse_api.identity.guardian_verifier import DevStubVerifier as DevStubVerifier  # re-exported
+from examverse_api.identity.guardian_verifier import GuardianVerifier as GuardianVerifier
+from examverse_api.identity.guardian_verifier import VerificationResult as VerificationResult
+from examverse_api.identity.guardian_verifier import verifier_for as verifier_for
 from examverse_api.identity.models import (
     AccountState,
     AgeBand,
@@ -40,37 +42,6 @@ INVITE_TTL = timedelta(hours=72)
 MINOR_PURPOSES = ("ACCOUNT", "LEARNING_ANALYTICS", "EMAIL_UPDATES")  # never product analytics/tracking for minors
 DSR_DUE_DAYS = {"CONSENT_WITHDRAWAL": 0}  # others: 30 days default [counsel]
 DEFAULT_DSR_DAYS = 30
-
-
-# ---- verifier ---------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class VerificationResult:
-    passed: bool
-    evidence_ref: str | None
-
-
-class GuardianVerifier(Protocol):
-    methods: tuple[str, ...]
-
-    async def verify(self, guardian_user: User, method: str, evidence: str | None) -> VerificationResult: ...
-
-
-class DevStubVerifier:
-    """Development/test only. Passes for an adult account with a verified email. NOT an age-verification method."""
-
-    methods: tuple[str, ...] = ("DEV_STUB",)
-
-    async def verify(self, guardian_user: User, method: str, evidence: str | None) -> VerificationResult:
-        ok = (
-            method == "DEV_STUB"
-            and guardian_user.age_band == AgeBand.ADULT
-            and guardian_user.email_verified_at is not None
-        )
-        return VerificationResult(passed=ok, evidence_ref="dev-stub" if ok else None)
-
-
-def verifier_for(settings: Settings) -> GuardianVerifier | None:
-    return DevStubVerifier() if settings.is_dev_like else None
 
 
 # ---- consent state ------------------------------------------------------------------------------------------------

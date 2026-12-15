@@ -297,7 +297,7 @@ revoked the whole session family and signed the user out. The spec auditor flagg
 - Outside the grace window, reuse revokes the session family as before.
 - Older generations are not tracked yet, and the user is not alerted about reuse. Both are follow-ups.
 **Tests.** `test_concurrent_refresh_from_two_tabs_keeps_the_session`, and
-`test_refresh_token_reuse_revokes_the_family` with the rotation backdated 30 s.
+`test_refresh_rotates_and_reuse_revokes_family` with the rotation backdated 30 s.
 
 ## ADR-034 Account-lockout responses are indistinguishable from a wrong password
 **Status:** Accepted (M1)
@@ -309,9 +309,10 @@ attacker the email was registered. Registration and forgot-password had similar 
   password.
 - Registering an existing email still hashes a password, so it takes the same time.
 - Forgot-password answers the same when the mail provider is down. The failure is logged.
-**Trade-off.** Lockout keyed on the account alone lets anyone lock a known account for 15 minutes. Keying on
+**Lockout timing.** After 5 failures sign-in pauses for 30 s, doubling with each further failure up to 60 min (`login_max_failures`, `login_lockout_base_seconds`). More than 10 attempts in 15 min for one submitted email answer 429 whether or not it has an account, so the limit reveals nothing.
+**Trade-off.** Lockout keyed on the account alone lets anyone keep a known account paused (up to 60 min at a time). Keying on
 account plus IP, with an unlock-by-email link, is a follow-up.
-**Tests.** `test_lockout_*`, `test_register_does_the_same_work_for_an_existing_email`,
+**Tests.** `test_lockout_after_repeated_failures`, `test_register_does_the_same_work_for_an_existing_email`,
 `test_forgot_password_answers_the_same_without_a_mail_provider`.
 
 ## ADR-035 Deployed environments fail closed at start-up
@@ -372,3 +373,22 @@ with GET. The email and password ended up in the URL, and so in history and serv
 **Tests.**
 - `apps/web/src/lib/__tests__/forms.test.ts` and `packages/ui/src/__tests__/submit-button.test.tsx`.
 - E2E "credentials typed before the page finishes loading are used when signing in".
+
+## ADR-038 Under-18 registration has three independent locks
+**Status:** Accepted (M1)
+**Context.** The M1 spec audit found that any ADMIN could switch on `identity.minor_registration.enabled` in
+production. Production has no guardian verification method yet (Q5). A minor could therefore register, and their
+name, email and date of birth would be stored, with no way for a guardian to consent. That conflicts with spec J2
+and the Q5 decision.
+**Decision.**
+1. Registration refuses an under-18 account unless the flag is on **and** a guardian verifier exists in the
+   environment (`identity/guardian_verifier.guardian_verification_available`). No verifier is configured outside
+   development and test, so production refuses minors whatever the flag says.
+2. The flag cannot be turned on while no verifier exists: 409 `guardian_verification_unavailable`.
+3. The flag is protected like Gemini: only a SUPER_ADMIN may change it, and enabling it needs a legal review reference.
+- Flag writes now go through `platform.flags.change` (version check included), so identity no longer mutates
+  platform rows itself.
+**Tests.**
+- `test_no_minor_is_registered_where_no_guardian_can_be_verified`, `test_minor_registration_flag_is_guarded` and
+  `test_no_guardian_verification_in_deployed_environments`.
+- Removing any one of the three locks fails a test (mutation-checked on 15 Dec 2026).
