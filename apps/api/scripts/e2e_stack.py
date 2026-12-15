@@ -42,13 +42,14 @@ def _key() -> str:
     return base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
 
 
-def _configure(app_url: str) -> None:
+def _configure(app_url: str, public_url: str) -> None:
     from examverse_api.identity.tokens import generate_private_key_pem
 
     os.environ.update(
         {
             "EXAMVERSE_ENVIRONMENT": "test",
             "EXAMVERSE_DATABASE_URL": app_url,
+            "EXAMVERSE_DATABASE_PUBLIC_URL": public_url,
             "EXAMVERSE_JWT_PRIVATE_KEY_PEM": generate_private_key_pem(),
             "EXAMVERSE_JWT_KEY_ID": "e2e-1",
             "EXAMVERSE_DATA_ENCRYPTION_KEY": _key(),
@@ -230,7 +231,7 @@ def main() -> int:
     harness = Harness()
     db = harness.start()
     try:
-        _configure(db.app_url)
+        _configure(db.app_url, db.public_url)
         return asyncio.run(_serve(db.owner_url, command))
     finally:
         print("E2E stack: stopping PostgreSQL", file=sys.stderr, flush=True)

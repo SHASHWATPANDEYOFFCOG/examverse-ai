@@ -68,6 +68,7 @@ def deployed_settings(environment: str = "production", **overrides: object) -> A
         "valkey_url": "redis://valkey.invalid:6379/0",
         "breached_password_check": "hibp_range",
         "enable_dev_routes": False,
+        "database_public_url": "postgresql+asyncpg://public:unused@db.invalid:5432/examverse",
     }
     values.update(overrides)
     return Settings(**values)  # type: ignore[arg-type]
@@ -82,6 +83,7 @@ def pg() -> Iterator[TestDatabase]:
     harness = Harness()
     db = harness.start()
     os.environ["EXAMVERSE_DATABASE_URL"] = db.app_url
+    os.environ["EXAMVERSE_DATABASE_PUBLIC_URL"] = db.public_url
     from examverse_api.core.config import get_settings
 
     get_settings.cache_clear()

@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 
 from examverse_api.app_base import API_PREFIX, base_app
+from examverse_api.catalogue.router_public import router as exams_router
 from examverse_api.core.config import Settings, get_settings
 from examverse_api.health.router import diagnostics_router
 from examverse_api.health.router import router as health_router
@@ -16,6 +17,8 @@ from examverse_api.identity.router_admin import router as admin_router
 from examverse_api.identity.router_auth import router as auth_router
 from examverse_api.identity.router_consent import router as consent_router
 from examverse_api.identity.router_users import router as users_router
+from examverse_api.questions.router_public import router as questions_router
+from examverse_api.syllabus.router_public import router as syllabus_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,6 +36,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1.include_router(users_router)
     v1.include_router(consent_router)
     v1.include_router(admin_router)
+    # Public content (M2): every read goes through the app_public_ro pool (core.deps.get_public_session).
+    v1.include_router(exams_router)
+    v1.include_router(syllabus_router)
+    v1.include_router(questions_router)
     if settings.is_dev_like and settings.enable_dev_routes:
         # Development/test only, and only when asked for: the mailbox route does not exist in staging or
         # production (settings refuse the flag there; tested).

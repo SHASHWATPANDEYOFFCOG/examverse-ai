@@ -422,3 +422,34 @@ Bonus and dropped questions are decided by the attempt scorer in M6, not per res
   refused keys and responses, marking precedence, number parsing, the content hash and coverage.
 - Mutation-checked: removing the no-wrong-pick guard, making relative tolerance exclusive, and dropping the
   one-to-one check each fail it.
+
+## ADR-040 Public content is read through a separate read-only pool, with rights checked twice
+**Status:** Accepted (M2)
+**Context.** Spec F2 and docs/PROJECT_RULES.md require rights enforcement "in the service layer and database queries, not only
+the UI". One missed `WHERE` in a public query would otherwise publish content whose rights are unknown.
+**Decision.**
+1. **A separate pool.** The api role opens a second engine as `examverse_public` (group `app_public_ro`) with
+   `default_transaction_read_only=on`. `core.deps.get_public_session` is the only way to reach it. If it is not
+   configured, public content answers 503 `public_content_unavailable`; it never falls back to the read-write pool.
+   Deployed settings refuse to start the api role without `database_public_url`.
+2. **Two independent layers.**
+   - Row-level security on the content tables (DATABASE_DESIGN §11).
+   - The explicit `PUBLIC` predicate in `questions/service_public.py`, including
+     `questions.question_rights_allow_public`.
+   Mutation-checked on 16 Dec 2026: either layer alone keeps every uncleared question out, and removing both fails
+   four API tests.
+3. **Route inventory.** Each session dependency carries `__db_pool__`.
+   `test_public_content_uses_public_pool` requires that:
+   - every public route outside a reviewed identity/health list reads only through the public pool;
+   - no content route under `/exams`, `/questions` or `/syllabi` touches the read-write pool;
+   - no route reads data through both pools.
+   The authentication dependency is the one exception. It loads the caller's own session from identity tables on
+   the read-write pool; that is not content.
+4. **Practice check.** Any signed-in user may use practice check, not only STUDENT. Reviewers answer questions the
+   way students do, and the check reveals only a key that is already public for that question. Anonymous visitors
+   may not: a check reveals the key, and it is rate-limited per user.
+5. **Module boundaries.** Modules read each other only through service functions: catalogue (papers, marking
+   rule), syllabus (node descendants) and rights (`v_public_sources`). A page of questions costs a fixed number of
+   queries, never one per question.
+**Tests.** `test_public_content_api.py`, `test_public_content_uses_public_pool`, `test_public_pool_is_read_only`,
+and `test_models_match_schema.py`, which checks that the ORM maps exactly the migration's columns for every table.

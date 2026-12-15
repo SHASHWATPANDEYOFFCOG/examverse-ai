@@ -8,9 +8,13 @@ import os
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from examverse_api.catalogue import models as _catalogue  # noqa: F401
 from examverse_api.core.db import Base
 from examverse_api.identity import models as _identity  # noqa: F401 - register tables
 from examverse_api.platform import models as _platform  # noqa: F401
+from examverse_api.questions import models as _questions  # noqa: F401
+from examverse_api.rights import models as _rights  # noqa: F401
+from examverse_api.syllabus import models as _syllabus  # noqa: F401
 
 target_metadata = Base.metadata
 

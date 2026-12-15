@@ -250,6 +250,7 @@ def test_deployed_settings_guards(env: str) -> None:
         ({"data_encryption_key": "not base64!"}, "data_encryption_key"),
         ({"rate_limit_multiplier": 50}, "rate_limit_multiplier"),
         ({"enable_dev_routes": True}, "enable_dev_routes"),
+        ({"database_public_url": None}, "database_public_url"),
     ]
     for overrides, message in cases:
         with pytest.raises(ValueError, match=message):

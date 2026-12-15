@@ -208,6 +208,92 @@
         "title": "AuditVerifyOut",
         "type": "object"
       },
+      "CategoryOut": {
+        "properties": {
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_hi"
+        ],
+        "title": "CategoryOut",
+        "type": "object"
+      },
+      "CheckIn": {
+        "properties": {
+          "response": {
+            "additionalProperties": true,
+            "description": "A response for this question's type (ADR-039)",
+            "title": "Response",
+            "type": "object"
+          }
+        },
+        "required": [
+          "response"
+        ],
+        "title": "CheckIn",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "key": {
+            "additionalProperties": true,
+            "title": "Key",
+            "type": "object"
+          },
+          "key_kind": {
+            "title": "Key Kind",
+            "type": "string"
+          },
+          "marks_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the paper's official marking scheme; null if not recorded",
+            "title": "Marks Preview"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Result"
+          }
+        },
+        "required": [
+          "result",
+          "correct",
+          "marks_preview",
+          "key",
+          "key_kind"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
       "ChildOut": {
         "properties": {
           "child_display_name": {
@@ -321,6 +407,108 @@
         "title": "ConsentRecordOut",
         "type": "object"
       },
+      "CoverageOut": {
+        "properties": {
+          "last_recomputed_at": {
+            "format": "date-time",
+            "title": "Last Recomputed At",
+            "type": "string"
+          },
+          "missing_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Notes"
+          },
+          "official_answers_count": {
+            "title": "Official Answers Count",
+            "type": "integer"
+          },
+          "official_solutions_count": {
+            "title": "Official Solutions Count",
+            "type": "integer"
+          },
+          "questions_expected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions Expected"
+          },
+          "questions_extracted": {
+            "title": "Questions Extracted",
+            "type": "integer"
+          },
+          "questions_verified": {
+            "title": "Questions Verified",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "questions_expected",
+          "questions_extracted",
+          "questions_verified",
+          "official_answers_count",
+          "official_solutions_count",
+          "missing_notes",
+          "last_recomputed_at"
+        ],
+        "title": "CoverageOut",
+        "type": "object"
+      },
+      "CoverageSummaryOut": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "last_updated": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          },
+          "papers_not_computed": {
+            "title": "Papers Not Computed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "papers",
+          "papers_not_computed",
+          "by_status",
+          "last_updated"
+        ],
+        "title": "CoverageSummaryOut",
+        "type": "object"
+      },
       "Envelope_AdminUserOut_": {
         "properties": {
           "data": {
@@ -353,6 +541,40 @@
           "data"
         ],
         "title": "Envelope[AuditVerifyOut]",
+        "type": "object"
+      },
+      "Envelope_CheckOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CheckOut"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[CheckOut]",
+        "type": "object"
+      },
+      "Envelope_ExamDetailOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ExamDetailOut"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ExamDetailOut]",
         "type": "object"
       },
       "Envelope_FlagOut_": {
@@ -523,6 +745,40 @@
           "data"
         ],
         "title": "Envelope[ProfileOut]",
+        "type": "object"
+      },
+      "Envelope_PublicQuestion_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PublicQuestion"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[PublicQuestion]",
+        "type": "object"
+      },
+      "Envelope_SyllabusOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SyllabusOut"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[SyllabusOut]",
         "type": "object"
       },
       "Envelope_TotpSetupOut_": {
@@ -723,6 +979,208 @@
           "data"
         ],
         "title": "Envelope[list[SessionOut]]",
+        "type": "object"
+      },
+      "ExamDetailOut": {
+        "properties": {
+          "active_syllabus_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Syllabus Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryOut"
+          },
+          "conducting_body": {
+            "title": "Conducting Body",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageSummaryOut"
+          },
+          "description_md": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Md"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/PatternOut"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "published_questions": {
+            "title": "Published Questions",
+            "type": "integer"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "support_level": {
+            "title": "Support Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_hi",
+          "short_name",
+          "conducting_body",
+          "official_url",
+          "support_level",
+          "languages",
+          "category",
+          "is_demo",
+          "description_md",
+          "patterns",
+          "active_syllabus_id",
+          "published_questions",
+          "coverage"
+        ],
+        "title": "ExamDetailOut",
+        "type": "object"
+      },
+      "ExamOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryOut"
+          },
+          "conducting_body": {
+            "title": "Conducting Body",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "support_level": {
+            "title": "Support Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_hi",
+          "short_name",
+          "conducting_body",
+          "official_url",
+          "support_level",
+          "languages",
+          "category",
+          "is_demo"
+        ],
+        "title": "ExamOut",
         "type": "object"
       },
       "FlagOut": {
@@ -1120,6 +1578,55 @@
         "title": "MeOut",
         "type": "object"
       },
+      "NodeOut": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "code",
+          "name_en",
+          "name_hi",
+          "children"
+        ],
+        "title": "NodeOut",
+        "type": "object"
+      },
       "NoticeOut": {
         "properties": {
           "body_markdown": {
@@ -1216,6 +1723,46 @@
         "title": "PagedEnvelope[AuditOut]",
         "type": "object"
       },
+      "PagedEnvelope_ExamOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ExamOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PagedEnvelope[ExamOut]",
+        "type": "object"
+      },
+      "PagedEnvelope_PaperOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PagedEnvelope[PaperOut]",
+        "type": "object"
+      },
       "PagedEnvelope_PrivacyRequestOut_": {
         "properties": {
           "data": {
@@ -1234,6 +1781,137 @@
           "meta"
         ],
         "title": "PagedEnvelope[PrivacyRequestOut]",
+        "type": "object"
+      },
+      "PagedEnvelope_PublicQuestion_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestion"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PagedEnvelope[PublicQuestion]",
+        "type": "object"
+      },
+      "PaperOut": {
+        "properties": {
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exam_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "expected_question_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Question Count"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "official_key_status": {
+            "title": "Official Key Status",
+            "type": "string"
+          },
+          "paper_code": {
+            "title": "Paper Code",
+            "type": "string"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "set_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Label"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "paper_code",
+          "shift",
+          "session",
+          "set_label",
+          "exam_date",
+          "language",
+          "expected_question_count",
+          "official_key_status",
+          "is_demo",
+          "coverage"
+        ],
+        "title": "PaperOut",
         "type": "object"
       },
       "PasswordChangeIn": {
@@ -1262,6 +1940,66 @@
           "new_password"
         ],
         "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PatternOut": {
+        "properties": {
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "marking_scheme": {
+            "additionalProperties": true,
+            "title": "Marking Scheme",
+            "type": "object"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "source_reference": {
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "total_marks": {
+            "title": "Total Marks",
+            "type": "string"
+          },
+          "valid_from_year": {
+            "title": "Valid From Year",
+            "type": "integer"
+          },
+          "valid_to_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To Year"
+          }
+        },
+        "required": [
+          "id",
+          "valid_from_year",
+          "valid_to_year",
+          "duration_minutes",
+          "total_marks",
+          "marking_scheme",
+          "source_reference",
+          "sections"
+        ],
+        "title": "PatternOut",
         "type": "object"
       },
       "PrivacyRequestIn": {
@@ -1393,6 +2131,507 @@
         "title": "ProfilePatchIn",
         "type": "object"
       },
+      "PublicAsset": {
+        "properties": {
+          "alt_text_en": {
+            "title": "Alt Text En",
+            "type": "string"
+          },
+          "alt_text_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text Hi"
+          },
+          "height_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Px"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "table_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Html"
+          },
+          "width_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Px"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "alt_text_en",
+          "alt_text_hi",
+          "table_html",
+          "width_px",
+          "height_px"
+        ],
+        "title": "PublicAsset",
+        "type": "object"
+      },
+      "PublicOption": {
+        "properties": {
+          "body_markdown": {
+            "title": "Body Markdown",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "label",
+          "side",
+          "body_markdown"
+        ],
+        "title": "PublicOption",
+        "type": "object"
+      },
+      "PublicPaper": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "paper_code": {
+            "title": "Paper Code",
+            "type": "string"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "set_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Label"
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "year",
+          "paper_code",
+          "shift",
+          "session",
+          "set_label"
+        ],
+        "title": "PublicPaper",
+        "type": "object"
+      },
+      "PublicPassage": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAsset"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "body_markdown": {
+            "title": "Body Markdown",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body_markdown",
+          "assets"
+        ],
+        "title": "PublicPassage",
+        "type": "object"
+      },
+      "PublicQuestion": {
+        "properties": {
+          "answer_spec": {
+            "additionalProperties": true,
+            "title": "Answer Spec",
+            "type": "object"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAsset"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "exam_slug": {
+            "title": "Exam Slug",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "description": "Demo data: the page must show a visible 'Demo data' label",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "negative_marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Marks"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PublicOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "origin": {
+            "description": "OFFICIAL_PYQ, LICENSED, EXPERT_VERIFIED, AI_GENERATED; shown on every question",
+            "title": "Origin",
+            "type": "string"
+          },
+          "original_language": {
+            "title": "Original Language",
+            "type": "string"
+          },
+          "paper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicPaper"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicPassage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "presentation_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Presentation Tags",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "question_type": {
+            "title": "Question Type",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stem_markdown": {
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTopic"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTranslation"
+            },
+            "title": "Translations",
+            "type": "array"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "exam_slug",
+          "paper",
+          "question_number",
+          "question_type",
+          "origin",
+          "verification_status",
+          "difficulty",
+          "marks",
+          "negative_marks",
+          "presentation_tags",
+          "is_demo",
+          "published_at",
+          "version_no",
+          "original_language",
+          "stem_markdown",
+          "answer_spec",
+          "options",
+          "translations",
+          "passage",
+          "assets",
+          "topics",
+          "sources"
+        ],
+        "title": "PublicQuestion",
+        "type": "object"
+      },
+      "PublicSourceOut": {
+        "properties": {
+          "attribution_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Text"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "licence_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Name"
+          },
+          "licence_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "attribution_text",
+          "licence_name",
+          "licence_url"
+        ],
+        "title": "PublicSourceOut",
+        "type": "object"
+      },
+      "PublicTopic": {
+        "properties": {
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_type",
+          "node_id"
+        ],
+        "title": "PublicTopic",
+        "type": "object"
+      },
+      "PublicTranslation": {
+        "properties": {
+          "is_original": {
+            "title": "Is Original",
+            "type": "boolean"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "options_markdown": {
+            "additionalProperties": true,
+            "title": "Options Markdown",
+            "type": "object"
+          },
+          "stem_markdown": {
+            "title": "Stem Markdown",
+            "type": "string"
+          },
+          "translation_origin": {
+            "title": "Translation Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "stem_markdown",
+          "options_markdown",
+          "is_original",
+          "translation_origin"
+        ],
+        "title": "PublicTranslation",
+        "type": "object"
+      },
       "PurposeDecision": {
         "additionalProperties": false,
         "properties": {
@@ -1419,6 +2658,24 @@
         ],
         "title": "PurposeDecision",
         "type": "object"
+      },
+      "QuestionType": {
+        "enum": [
+          "MCQ",
+          "MSQ",
+          "NAT",
+          "ASSERTION_REASON",
+          "MATCH",
+          "MATRIX_MATCH",
+          "PASSAGE_SET_ITEM",
+          "CASE_STUDY_ITEM",
+          "FILL_BLANK",
+          "TRUE_FALSE",
+          "DESCRIPTIVE",
+          "CODING"
+        ],
+        "title": "QuestionType",
+        "type": "string"
       },
       "ReauthIn": {
         "additionalProperties": false,
@@ -1519,6 +2776,17 @@
         "title": "ResetIn",
         "type": "object"
       },
+      "Result": {
+        "enum": [
+          "CORRECT",
+          "PARTIAL",
+          "WRONG",
+          "UNATTEMPTED",
+          "NEEDS_REVIEW"
+        ],
+        "title": "Result",
+        "type": "string"
+      },
       "RoleChangeIn": {
         "additionalProperties": false,
         "properties": {
@@ -1560,6 +2828,72 @@
           "action"
         ],
         "title": "RoleChangeIn",
+        "type": "object"
+      },
+      "SectionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marks"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "name_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Hi"
+          },
+          "question_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Count"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          }
+        },
+        "required": [
+          "code",
+          "name_en",
+          "name_hi",
+          "question_count",
+          "marks",
+          "time_limit_minutes"
+        ],
+        "title": "SectionOut",
         "type": "object"
       },
       "SessionOut": {
@@ -1631,6 +2965,76 @@
           "reason"
         ],
         "title": "SuspendIn",
+        "type": "object"
+      },
+      "SyllabusOut": {
+        "properties": {
+          "effective_from_year": {
+            "title": "Effective From Year",
+            "type": "integer"
+          },
+          "effective_to_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To Year"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_reference": {
+            "title": "Source Reference",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "effective_from_year",
+          "effective_to_year",
+          "source_reference",
+          "status",
+          "is_demo",
+          "updated_at",
+          "subjects"
+        ],
+        "title": "SyllabusOut",
         "type": "object"
       },
       "TokenIn": {
@@ -3084,6 +4488,253 @@
         ]
       }
     },
+    "/api/v1/exams": {
+      "get": {
+        "operationId": "list_exams_api_v1_exams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z0-9-]{1,80}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "support_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "CATALOGUE_ONLY",
+                    "PARTIAL",
+                    "FULL"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Support Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "name",
+              "enum": [
+                "name",
+                "-support_level"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedEnvelope_ExamOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exams",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{slug}": {
+      "get": {
+        "operationId": "get_exam_api_v1_exams__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9-]{1,80}$",
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ExamDetailOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Exam",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/api/v1/exams/{slug}/papers": {
+      "get": {
+        "operationId": "list_papers_api_v1_exams__slug__papers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9-]{1,80}$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedEnvelope_PaperOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Papers",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
     "/api/v1/health/deps": {
       "get": {
         "operationId": "deps_api_v1_health_deps_get",
@@ -3146,6 +4797,402 @@
         "summary": "Ready",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/questions": {
+      "get": {
+        "operationId": "list_questions_api_v1_questions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exam",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z0-9-]{1,80}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paper_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Paper Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "question_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/QuestionType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Question Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OFFICIAL_PYQ",
+                    "LICENSED",
+                    "EXPERT_VERIFIED",
+                    "AI_GENERATED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "difficulty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EASY",
+                    "MEDIUM",
+                    "HARD"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Difficulty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year_gte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 1950,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year Gte"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year_lte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 1950,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year Lte"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "chapter_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chapter Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-published_at",
+              "enum": [
+                "-published_at",
+                "number"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedEnvelope_PublicQuestion_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Questions",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}": {
+      "get": {
+        "operationId": "get_question_api_v1_questions__question_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PublicQuestion_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Question",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/check": {
+      "post": {
+        "description": "Practice mode: score an answer against the authoritative key and reveal it. Not used during live attempts.",
+        "operationId": "check_answer_api_v1_questions__question_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CheckOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Answer",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/syllabi/{syllabus_id}": {
+      "get": {
+        "operationId": "get_syllabus_api_v1_syllabi__syllabus_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "syllabus_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Syllabus Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SyllabusOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Syllabus",
+        "tags": [
+          "syllabus"
         ]
       }
     },

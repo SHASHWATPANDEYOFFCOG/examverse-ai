@@ -27,7 +27,10 @@ class Settings(BaseSettings):
 
     # Database: the app connects as app_rw (api) or app_exam (exam pool); migrations use the owner URL.
     database_url: SecretStr
-    database_public_url: SecretStr | None = None  # app_public_ro pool; public read paths arrive in M2
+    # app_public_ro pool (read-only, row-level security): every public content read. Required for the api role in
+    # deployed environments. Never falls back to the read-write pool.
+    database_public_url: SecretStr | None = None
+    db_public_pool_size: int = Field(default=10, ge=1, le=200)
     db_pool_size: int = Field(default=10, ge=1, le=200)
     db_statement_timeout_ms: int = Field(default=5000, ge=100)
 
@@ -124,6 +127,8 @@ def _deployed_problems(s: Settings) -> list[str]:
         out.append("data_encryption_key must be 32 bytes, base64url")
     if s.rate_limit_multiplier != 1:
         out.append("rate_limit_multiplier must be 1")
+    if s.api_role == "api" and s.database_public_url is None:
+        out.append("database_public_url is required (public content is read only through the app_public_ro pool)")
     if s.enable_dev_routes:
         out.append("enable_dev_routes is for development and test only")
     return out

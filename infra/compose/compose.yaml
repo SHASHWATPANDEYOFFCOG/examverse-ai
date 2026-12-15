@@ -107,6 +107,7 @@ services:
       <<: *api-env
       EXAMVERSE_API_ROLE: api
       EXAMVERSE_DATABASE_URL: postgresql+asyncpg://examverse_app:${EXAMVERSE_DB_APP_PASSWORD}@postgres:5432/examverse
+      EXAMVERSE_DATABASE_PUBLIC_URL: postgresql+asyncpg://examverse_public:${EXAMVERSE_DB_PUBLIC_PASSWORD}@postgres:5432/examverse
     depends_on:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }

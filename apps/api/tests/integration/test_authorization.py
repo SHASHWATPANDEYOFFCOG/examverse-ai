@@ -27,6 +27,28 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/password/reset"),
     ("GET", "/api/v1/consent/notices/current"),
     ("GET", "/api/v1/dev/mailbox"),  # mounted only in development/test (see test_dev_routes_absent_in_production)
+    # Public content (M2): rights-filtered, served through the app_public_ro pool (test_public_content_uses_public_pool)
+    ("GET", "/api/v1/exams"),
+    ("GET", "/api/v1/exams/{slug}"),
+    ("GET", "/api/v1/exams/{slug}/papers"),
+    ("GET", "/api/v1/syllabi/{syllabus_id}"),
+    ("GET", "/api/v1/questions"),
+    ("GET", "/api/v1/questions/{question_id}"),
+}
+# Public routes that read no rights-bearing content and may use the read-write pool (identity flows, health).
+PUBLIC_RW_ROUTES = {
+    ("GET", "/api/v1/health/live"),
+    ("GET", "/api/v1/health/ready"),
+    ("GET", "/api/v1/auth/csrf"),
+    ("POST", "/api/v1/auth/register"),
+    ("POST", "/api/v1/auth/verify-email"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/refresh"),
+    ("POST", "/api/v1/auth/logout"),
+    ("POST", "/api/v1/auth/password/forgot"),
+    ("POST", "/api/v1/auth/password/reset"),
+    ("GET", "/api/v1/consent/notices/current"),
+    ("GET", "/api/v1/dev/mailbox"),
 }
 
 
@@ -37,6 +59,24 @@ def _policies(route: APIRoute) -> set[str]:
         policy = getattr(dep.call, "__access_policy__", None)
         if policy:
             found.add(policy)
+        for sub in dep.dependencies:
+            walk(sub)
+
+    walk(route.dependant)
+    return found
+
+
+def _pools(route: APIRoute) -> set[str]:
+    """Pools the route reads data through. The authentication dependency is skipped: it loads the caller's own
+    session and roles from identity tables (read-write pool), which is not content."""
+    found: set[str] = set()
+
+    def walk(dep: Any) -> None:
+        if getattr(dep.call, "__access_policy__", None) == "authenticated":
+            return
+        pool = getattr(dep.call, "__db_pool__", None)
+        if pool:
+            found.add(pool)
         for sub in dep.dependencies:
             walk(sub)
 
@@ -65,6 +105,9 @@ def _concrete(path: str) -> str:
         .replace("{user_id}", str(uuid.uuid4()))
         .replace("{session_id}", str(uuid.uuid4()))
         .replace("{key}", "some.flag")
+        .replace("{slug}", "no-such-exam")
+        .replace("{question_id}", str(uuid.uuid4()))
+        .replace("{syllabus_id}", str(uuid.uuid4()))
     )
 
 
@@ -85,17 +128,30 @@ async def test_every_route_declares_exactly_one_policy(app: Any) -> None:
     assert not problems, "\n".join(problems)
 
 
+async def test_public_content_uses_public_pool(app: Any) -> None:
+    """Every public route outside the reviewed identity/health list reads through the app_public_ro pool, and no
+    route reads data through both pools (a mixed route could join cleared and uncleared rows in one response).
+    Signed-in content routes such as the practice check authenticate on the read-write pool and read content on
+    the public one."""
+    assert PUBLIC_RW_ROUTES <= PUBLIC_ROUTES
+    problems = []
+    for method, path, route in _routes(app):
+        pools = _pools(route)
+        if len(pools) > 1:
+            problems.append(f"{method} {path}: uses both pools")
+        if (method, path) in PUBLIC_ROUTES and (method, path) not in PUBLIC_RW_ROUTES and pools != {"public"}:
+            problems.append(f"{method} {path}: public content must use only the public pool, uses {sorted(pools)}")
+        if path.startswith(("/api/v1/exams", "/api/v1/questions", "/api/v1/syllabi")) and "rw" in pools:
+            problems.append(f"{method} {path}: content route on the read-write pool")
+    assert not problems, "\n".join(problems)
+
+
 async def test_anonymous_refused_on_every_protected_route(app: Any, client: Api) -> None:
     checked = 0
     for method, path, _ in _routes(app):
         if (method, path) in PUBLIC_ROUTES:
             continue
-        url = (
-            path.replace("{token}", "x" * 20)
-            .replace("{user_id}", str(uuid.uuid4()))
-            .replace("{session_id}", str(uuid.uuid4()))
-            .replace("{key}", "some.flag")
-        )
+        url = _concrete(path)
         r = await client.send(method, url, {})
         assert r.status_code == 401, f"{method} {path} -> {r.status_code}"
         checked += 1
@@ -220,6 +276,7 @@ GUARDIAN_ONLY = frozenset({"GUARDIAN"})
 # The reviewed policy of every protected route. Changing who may call a route must change this table in the same
 # commit, so a widened role set cannot slip through unnoticed (None: any signed-in user in an allowed state).
 EXPECTED_ROLES: dict[tuple[str, str], frozenset[str] | None] = {
+    ("POST", "/api/v1/questions/{question_id}/check"): None,  # any signed-in user may practise
     **dict.fromkeys(
         [
             ("GET", "/api/v1/health/deps"),
