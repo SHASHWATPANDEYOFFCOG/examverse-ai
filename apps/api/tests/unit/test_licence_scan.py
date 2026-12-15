@@ -60,7 +60,10 @@ def _run_main(monkeypatch: pytest.MonkeyPatch, packages: list[dict[str, str]], p
     class Done:
         stdout = json.dumps(packages)
 
-    monkeypatch.setattr(licence_scan.subprocess, "run", lambda *a, **k: Done())
+    import subprocess
+
+    # licence_scan calls subprocess.run; patch it where the module looks it up (restored after the test).
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: Done())
     monkeypatch.setattr(licence_scan, "production_closure", lambda root=licence_scan.PROJECT: prod)
     return licence_scan.main()
 

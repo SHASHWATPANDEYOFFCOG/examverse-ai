@@ -261,7 +261,7 @@ def test_environment_has_no_default(monkeypatch: pytest.MonkeyPatch) -> None:
     """A deploy that forgets EXAMVERSE_ENVIRONMENT must not start as "development" (security review H1)."""
     monkeypatch.delenv("EXAMVERSE_ENVIRONMENT")
     with pytest.raises(ValueError, match="environment"):
-        Settings(_env_file=None)  # type: ignore[call-arg]
+        Settings(_env_file=None)
 
 
 def test_exception_logs_have_no_frame_locals_and_scrub_quoted_values(capsys: pytest.CaptureFixture[str]) -> None:
