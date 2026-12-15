@@ -224,6 +224,31 @@ CREATE TABLE syllabus.syllabus_node_mappings (
 );
 CREATE INDEX syllabus_node_mappings_to_idx ON syllabus.syllabus_node_mappings (to_node_id);
 
+-- Coverage per paper (optionally per subject), recomputed only from verified records (spec E2).
+CREATE TABLE catalogue.exam_coverage (
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
+  exam_id uuid NOT NULL REFERENCES catalogue.exams(id),
+  paper_id uuid NOT NULL REFERENCES catalogue.question_papers(id),
+  subject_id uuid NULL REFERENCES syllabus.subjects(id),
+  status text NOT NULL CHECK (status IN ('NOT_AVAILABLE','NOT_YET_IMPORTED','EXTRACTION_FAILED','UNDER_REVIEW',
+    'PARTIALLY_AVAILABLE','VERIFIED')),
+  questions_expected smallint NULL CHECK (questions_expected IS NULL OR questions_expected > 0),
+  questions_extracted smallint NOT NULL DEFAULT 0 CHECK (questions_extracted >= 0),
+  questions_verified smallint NOT NULL DEFAULT 0 CHECK (questions_verified >= 0),
+  official_answers_count smallint NOT NULL DEFAULT 0 CHECK (official_answers_count >= 0),
+  official_solutions_count smallint NOT NULL DEFAULT 0 CHECK (official_solutions_count >= 0),
+  missing_notes text NULL CHECK (missing_notes IS NULL OR char_length(missing_notes) <= 2000),
+  last_recomputed_at timestamptz NOT NULL,
+  @AUDIT@,
+  version integer NOT NULL DEFAULT 1,
+  CHECK (status <> 'VERIFIED' OR (questions_expected IS NOT NULL AND questions_verified = questions_expected))
+);
+CREATE UNIQUE INDEX exam_coverage_paper_subject_uq ON catalogue.exam_coverage
+  (paper_id, coalesce(subject_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX exam_coverage_exam_status_idx ON catalogue.exam_coverage (exam_id, status);
+CREATE INDEX exam_coverage_subject_idx ON catalogue.exam_coverage (subject_id);
+CREATE TRIGGER exam_coverage_updated_at BEFORE UPDATE ON catalogue.exam_coverage FOR EACH ROW EXECUTE FUNCTION platform.set_updated_at();
+
 -- rights (base) ------------------------------------------------------------------------------------------------
 CREATE TABLE rights.question_sources (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -564,7 +589,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA catalogue, syllabus
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA rights, questions TO app_rw;
 GRANT USAGE ON SCHEMA catalogue, syllabus, rights, questions TO app_public_ro;
 GRANT SELECT ON catalogue.exam_categories, catalogue.exams, catalogue.exam_patterns, catalogue.exam_sections,
-  catalogue.question_papers TO app_public_ro;
+  catalogue.question_papers, catalogue.exam_coverage TO app_public_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA syllabus TO app_public_ro;
 GRANT SELECT ON questions.questions, questions.question_versions, questions.question_options, questions.question_answers,
   questions.question_languages, questions.question_passages, questions.question_assets, questions.question_topics,

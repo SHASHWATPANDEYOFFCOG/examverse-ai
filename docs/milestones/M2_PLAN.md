@@ -12,7 +12,7 @@ private repository is approved. Deploying still needs the owner.
    - `syllabus`: `syllabus_versions`, `subjects`, `chapters`, `topics`, `subtopics`, `exam_syllabus_mappings`, `syllabus_node_mappings`.
    - `rights`: `question_sources`, `content_attributions`.
    - `questions`: `questions`, `question_versions`, `question_options`, `question_answers`, `question_languages`, `question_passages`, `question_assets`, `question_topics`, `question_source_links`.
-   - Database enforcement: `rights.source_allows_public`, `questions.question_is_public`, `rights.question_is_displayable`, RLS policies for `app_public_ro`, the locked-version trigger, and the demo quarantine check.
+   - Database enforcement: `rights.source_allows_public`, the id-based public helpers (see DATABASE_DESIGN §11 "As built in migration 0003"), `rights.question_is_displayable`, RLS policies for `app_public_ro`, `rights.v_public_sources`, the locked-version trigger, and the demo quarantine trigger.
 
    All columns and constraints follow DATABASE_DESIGN.
 2. **Domain.** Pydantic discriminated unions for `answer_spec` and keys (`answer_value`) for every question type in DATABASE_DESIGN §4.1, plus a marking-scheme schema. Also a content hash (SHA-256 of normalised stem and options) and coverage computed only from verified records (spec E2).
@@ -52,7 +52,7 @@ private repository is approved. Deploying still needs the owner.
 
 ## Order of work (each step: schema → API → UI → tests, verified, committed, pushed)
 
-1. Migration 0003 with RLS, plus migration and RLS tests.
+1. Migration 0003 with RLS, plus migration and RLS tests. **Done** (`test_catalogue_rights_db.py`).
 2. Domain types and validation, with a test for every question type.
 3. The public pool and public read APIs, the rights matrix and the route inventory.
 4. Admin APIs, the publication workflow and coverage recompute.

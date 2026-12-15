@@ -376,6 +376,11 @@ async def test_demo_and_real_content_cannot_be_linked(world: World, owner_engine
             "WHERE publication_status = 'DRAFT' AND current_version_id IS NOT NULL",
             "questions_check",
         ),
+        (  # a paper is VERIFIED only when every expected question is verified
+            "INSERT INTO catalogue.exam_coverage (exam_id, paper_id, status, questions_expected, questions_verified, "
+            "last_recomputed_at) SELECT exam_id, id, 'VERIFIED', 10, 9, now() FROM catalogue.question_papers LIMIT 1",
+            "exam_coverage_check",
+        ),
         (  # an official PYQ always names its paper
             "INSERT INTO questions.questions (exam_id, question_type, origin, visibility_scope) "
             "SELECT id, 'MCQ', 'OFFICIAL_PYQ', 'BANK' FROM catalogue.exams LIMIT 1",
