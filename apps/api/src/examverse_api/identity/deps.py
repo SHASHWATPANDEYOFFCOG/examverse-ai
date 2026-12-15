@@ -19,6 +19,7 @@ from examverse_api.core.config import get_settings
 from examverse_api.core.deps import SessionDep
 from examverse_api.core.errors import Problem
 from examverse_api.core.ids import utcnow
+from examverse_api.core.ratelimit import get_limiter
 from examverse_api.identity.cookies import ACCESS_COOKIE
 from examverse_api.identity.models import (
     STAFF_ROLES,
@@ -122,6 +123,13 @@ def require_user(
     async def _dep(principal: OptionalPrincipal) -> Principal:
         if principal is None:
             raise Problem(401, "unauthenticated", "Sign in to continue.")
+        settings = get_settings()
+        await get_limiter().check(
+            "user",
+            str(principal.user_id),
+            settings.user_rate_limit * settings.rate_limit_multiplier,
+            settings.user_rate_window_seconds,
+        )
         if principal.account_state not in state_set:
             raise Problem(
                 403, "account_state_forbids", f"Not available while the account is {principal.account_state}."
@@ -133,4 +141,5 @@ def require_user(
         return principal
 
     _dep.__access_policy__ = "authenticated"  # type: ignore[attr-defined]
+    _dep.__allowed_roles__ = role_set  # type: ignore[attr-defined]  # read by the authorisation-matrix test
     return _dep

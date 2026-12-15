@@ -92,7 +92,7 @@ type = "forbidden"
 source_modules = ["examverse_api.app_exam"]
 # import-linter rejects modules that do not exist yet. Each milestone appends its module here as it is created:
 # M3 examverse_api.ai_gateway / classification / generation, M4 examverse_api.documents / similarity.
-# tests/integration/test_exam_isolation.py additionally checks the list below at runtime.
+# tests/unit/test_exam_isolation.py additionally checks the list below at runtime.
 forbidden_modules = ["openai", "google", "ollama", "httpx", "examverse_api.main"]
 allow_indirect_imports = false
 

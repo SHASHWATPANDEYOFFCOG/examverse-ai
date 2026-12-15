@@ -47,12 +47,32 @@ def _base_env() -> None:
             "EXAMVERSE_ALLOWED_ORIGINS": f'["{ORIGIN}"]',
             "EXAMVERSE_COOKIE_SECURE": "true",
             "EXAMVERSE_BREACHED_PASSWORD_CHECK": "off",
+            "EXAMVERSE_ENABLE_DEV_ROUTES": "true",
         }
     )
     os.environ.pop("EXAMVERSE_VALKEY_URL", None)
 
 
 _base_env()
+
+
+def deployed_settings(environment: str = "production", **overrides: object) -> Any:
+    """Settings that pass every staging/production guard; tests override one value to see a guard fire."""
+    from examverse_api.core.config import Settings
+
+    values: dict[str, object] = {
+        "environment": environment,
+        "jwt_key_id": "prod-1",
+        "allowed_origins": ["https://examverse.example"],
+        "public_base_url": "https://examverse.example",
+        "valkey_url": "redis://valkey.invalid:6379/0",
+        "breached_password_check": "hibp_range",
+        "enable_dev_routes": False,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
+
+
 # A placeholder so pure unit tests can build Settings without a database.
 os.environ.setdefault("EXAMVERSE_DATABASE_URL", "postgresql+asyncpg://unused:unused@127.0.0.1:1/unused")
 
@@ -253,8 +273,18 @@ async def grant_role(owner_engine: AsyncEngine, user_id: str, role: str) -> None
         )
 
 
+async def admin_post(actor: Account, target_id: str, action: str, body: dict[str, Any]) -> Any:
+    """An admin change as the UI sends it: the actor's password (re-auth) and the target's current version."""
+    r = await actor.api.get("/api/v1/admin/users", params={"id": target_id})
+    rows = r.json().get("data") if r.status_code == 200 else None
+    version = rows[0]["version"] if rows else 1
+    return await actor.api.post(
+        f"/api/v1/admin/users/{target_id}/{action}", {"password": actor.password, "version": version, **body}
+    )
+
+
 async def enrol_totp(acc: Account) -> None:
-    r = await acc.api.post("/api/v1/auth/totp/setup")
+    r = await acc.api.post("/api/v1/auth/totp/setup", {"password": acc.password})
     assert r.status_code == 200, r.text
     uri = r.json()["data"]["otpauth_uri"]
     secret = parse_qs(urlsplit(uri).query)["secret"][0]

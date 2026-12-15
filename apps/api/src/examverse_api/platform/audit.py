@@ -149,3 +149,31 @@ async def verify_chain(session: AsyncSession, limit: int = 100_000) -> tuple[boo
             return False, i, r.id
         prev = r.row_hash
     return True, len(rows), None
+
+
+async def list_entries(
+    session: AsyncSession,
+    *,
+    entity_type: str | None = None,
+    entity_id: uuid.UUID | None = None,
+    actor_user_id: uuid.UUID | None = None,
+    occurred_from: datetime | None = None,
+    occurred_to: datetime | None = None,
+    before_seq: int | None = None,
+    limit: int = 20,
+) -> list[AuditLog]:
+    """Newest first, filtered on indexed columns; `before_seq` continues a page."""
+    stmt = select(AuditLog)
+    if entity_type:
+        stmt = stmt.where(AuditLog.entity_type == entity_type)
+    if entity_id:
+        stmt = stmt.where(AuditLog.entity_id == entity_id)
+    if actor_user_id:
+        stmt = stmt.where(AuditLog.actor_user_id == actor_user_id)
+    if occurred_from:
+        stmt = stmt.where(AuditLog.occurred_at >= occurred_from)
+    if occurred_to:
+        stmt = stmt.where(AuditLog.occurred_at < occurred_to)
+    if before_seq is not None:
+        stmt = stmt.where(AuditLog.seq < before_seq)
+    return list((await session.execute(stmt.order_by(AuditLog.seq.desc()).limit(limit))).scalars().all())

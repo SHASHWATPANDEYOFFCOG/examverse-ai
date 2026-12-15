@@ -153,6 +153,22 @@ async def invite_guardian(
     return guardian, token  # the caller commits (with its idempotency record)
 
 
+# A guardian account sees a child (name, consent state, consent history) only through a link that verification
+# passed: never while invited or verifying, and not after refusing or expiry (security review M3).
+LINKED_STATUSES = (GuardianStatus.VERIFIED, GuardianStatus.CONSENT_GIVEN, GuardianStatus.CONSENT_WITHDRAWN)
+
+
+def ensure_invited_account(g: Guardian, guardian_user: User) -> None:
+    """An invitation is usable only by the account whose email it was sent to, so a forwarded or leaked link is
+    useless to anyone else (security review L1)."""
+    if not (g.contact_email and guardian_user.email and g.contact_email.lower() == guardian_user.email.lower()):
+        raise Problem(
+            403,
+            "invite_for_other_email",
+            "This invitation was sent to a different email address. Sign in with that address to answer it.",
+        )
+
+
 async def guardian_by_token(db: AsyncSession, token: str, *, lock: bool = False) -> Guardian:
     stmt = select(Guardian).where(Guardian.invite_token_hash == sha256(token))
     if lock:
@@ -178,6 +194,7 @@ async def verify_guardian(
             errors=[{"field": "method", "message": "This verification method is not available."}],
         )
     g = await guardian_by_token(db, token, lock=True)
+    ensure_invited_account(g, guardian_user)
     if g.child_user_id == guardian_user.id or guardian_user.age_band != AgeBand.ADULT:
         raise Problem(403, "not_eligible_guardian", "This account cannot act as a guardian.")
     if g.guardian_user_id is not None and g.guardian_user_id != guardian_user.id:
@@ -196,7 +213,8 @@ async def verify_guardian(
             verified_at=now if result.passed else None,
         )
     )
-    g.guardian_user_id = guardian_user.id
+    if result.passed:
+        g.guardian_user_id = guardian_user.id  # bound only on success: a failed attempt links nothing
     g.status = (GuardianStatus.VERIFIED if result.passed else GuardianStatus.VERIFYING).value
     g.version += 1
     await audit.record(
@@ -215,6 +233,7 @@ async def guardian_decision(
     db: AsyncSession, token: str, guardian_user: User, decisions: dict[str, bool], notice_id: uuid.UUID
 ) -> tuple[Guardian, User]:
     g = await guardian_by_token(db, token, lock=True)
+    ensure_invited_account(g, guardian_user)
     if g.status != GuardianStatus.VERIFIED or g.guardian_user_id != guardian_user.id:
         raise Problem(403, "guardian_not_verified", "Complete verification before giving consent.")
     notice = await db.get(PrivacyNotice, notice_id)
@@ -263,7 +282,7 @@ async def children_of(db: AsyncSession, guardian_user_id: uuid.UUID) -> list[tup
         await db.execute(
             select(Guardian, User)
             .join(User, User.id == Guardian.child_user_id)
-            .where(Guardian.guardian_user_id == guardian_user_id)
+            .where(Guardian.guardian_user_id == guardian_user_id, Guardian.status.in_(LINKED_STATUSES))
             .order_by(Guardian.created_at.desc())
             .limit(50)
         )
@@ -272,7 +291,8 @@ async def children_of(db: AsyncSession, guardian_user_id: uuid.UUID) -> list[tup
 
 
 async def withdraw(db: AsyncSession, actor_user: User, purpose: str, child_user_id: uuid.UUID | None) -> str:
-    """Withdraw consent for self (adult) or, as guardian, for a linked child. Effective immediately."""
+    """Withdraw consent for self (adult) or, as guardian, for a linked child. Effective immediately once the caller
+    commits (with its idempotency record)."""
     if child_user_id is not None:
         g = (
             await db.execute(
@@ -327,7 +347,6 @@ async def withdraw(db: AsyncSession, actor_user: User, purpose: str, child_user_
         entity_id=principal_id,
         after={"purpose": purpose},
     )
-    await db.commit()
     return effect
 
 

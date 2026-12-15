@@ -16,6 +16,9 @@ from examverse_api.identity.deps import Principal, require_user
 from examverse_api.identity.models import RoleCode
 
 router = APIRouter(prefix="/health", tags=["health"])
+# Staff diagnostics read identity tables (the caller's session), which the exam pool's database role cannot,
+# so only the general API pool mounts this router.
+diagnostics_router = APIRouter(prefix="/health", tags=["health"])
 
 
 async def _db_ok(request: Request) -> tuple[bool, float]:
@@ -58,7 +61,7 @@ async def ready(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ready" if ready_ else "not_ready"}, status_code=200 if ready_ else 503)
 
 
-@router.get("/deps", response_model=Envelope[dict[str, Any]])
+@diagnostics_router.get("/deps", response_model=Envelope[dict[str, Any]])
 async def deps(
     request: Request,
     principal: Annotated[Principal, Depends(require_user(roles=[RoleCode.ADMIN, RoleCode.SUPER_ADMIN]))],

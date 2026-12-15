@@ -10,7 +10,7 @@ import pytest
 from fastapi.routing import APIRoute
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.conftest import Api, adult, api_routes, problem_code, staff
+from tests.conftest import Api, admin_post, adult, api_routes, problem_code, staff
 
 pytestmark = pytest.mark.integration
 
@@ -42,6 +42,30 @@ def _policies(route: APIRoute) -> set[str]:
 
     walk(route.dependant)
     return found
+
+
+def _allowed_roles(route: APIRoute) -> frozenset[str] | None:
+    """The roles the route's require_user accepts; None means any signed-in user."""
+    found: list[frozenset[str] | None] = []
+
+    def walk(dep: Any) -> None:
+        if getattr(dep.call, "__access_policy__", None) == "authenticated":
+            found.append(getattr(dep.call, "__allowed_roles__", None))
+        for sub in dep.dependencies:
+            walk(sub)
+
+    walk(route.dependant)
+    assert len(found) == 1, route.path
+    return found[0]
+
+
+def _concrete(path: str) -> str:
+    return (
+        path.replace("{token}", "x" * 20)
+        .replace("{user_id}", str(uuid.uuid4()))
+        .replace("{session_id}", str(uuid.uuid4()))
+        .replace("{key}", "some.flag")
+    )
 
 
 def _routes(app: Any) -> list[tuple[str, str, APIRoute]]:
@@ -97,7 +121,7 @@ async def test_non_admin_roles_refused_on_admin_routes(role: str, make_client: A
     for method, path in ADMIN_ONLY:
         r = await acc.api.send(method, path)
         assert r.status_code == 403 and problem_code(r) == "forbidden", f"{role} {method} {path}"
-    r = await acc.api.post(f"/api/v1/admin/users/{acc.user_id}/suspend", {"reason": "self test"})
+    r = await admin_post(acc, acc.user_id, "suspend", {"reason": "self test"})
     assert r.status_code == 403
 
 
@@ -120,7 +144,7 @@ async def test_role_revocation_applies_on_next_request(make_client: Any, owner_e
     sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
     ad = await staff(make_client, owner_engine, "ADMIN")
     assert (await ad.api.get("/api/v1/admin/users")).status_code == 200
-    r = await sa.api.post(f"/api/v1/admin/users/{ad.user_id}/roles", {"role": "ADMIN", "action": "REVOKE"})
+    r = await admin_post(sa, ad.user_id, "roles", {"role": "ADMIN", "action": "REVOKE"})
     assert r.status_code == 200, r.text
     assert "ADMIN" not in r.json()["data"]["roles"]
     # Role change revokes the target's sessions; the old access token is useless immediately.
@@ -145,19 +169,24 @@ async def test_session_revoke_needs_reauthentication(make_client: Any) -> None:
 
 
 async def test_dev_routes_absent_in_production() -> None:
-    from examverse_api.core.config import Settings
     from examverse_api.main import create_app
+    from tests.conftest import deployed_settings
 
-    prod = Settings(
-        environment="production",
-        jwt_key_id="prod-1",
-        allowed_origins=["https://examverse.example"],
-        public_base_url="https://examverse.example",
-    )
+    prod = deployed_settings("production")
     paths = {path for _, path, _ in api_routes(create_app(prod))}
     assert "/api/v1/auth/login" in paths  # the walk works
     assert not any(p.startswith("/api/v1/dev") for p in paths)
     assert "/api/openapi.json" not in {getattr(r, "path", "") for r in create_app(prod).routes}
+
+
+async def test_dev_routes_need_the_explicit_opt_in() -> None:
+    from examverse_api.core.config import Settings
+    from examverse_api.main import create_app
+
+    for enabled, present in ((False, False), (True, True)):
+        app = create_app(Settings(environment="development", enable_dev_routes=enabled))
+        paths = {path for _, path, _ in api_routes(app)}
+        assert any(p.startswith("/api/v1/dev") for p in paths) is present
 
 
 async def test_exam_role_serves_no_identity_writes() -> None:
@@ -166,4 +195,101 @@ async def test_exam_role_serves_no_identity_writes() -> None:
 
     exam = Settings(api_role="exam")
     paths = {path for _, path, _ in api_routes(create_app(exam))}
-    assert paths == {"/api/v1/health/live", "/api/v1/health/ready", "/api/v1/health/deps"}
+    # /health/deps reads the caller's session from identity tables the exam role cannot read: api pool only.
+    assert paths == {"/api/v1/health/live", "/api/v1/health/ready"}
+
+
+async def test_signed_in_requests_are_limited_per_user(make_client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec J1: a per-user budget across endpoints, independent of IP (a scraper rotating IPs on one account)."""
+    from examverse_api.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "user_rate_limit", 12)
+    monkeypatch.setattr(settings, "rate_limit_multiplier", 1)
+    acc = await adult(make_client)
+    other = await adult(make_client)
+    codes = [(await acc.api.get(p)).status_code for p in ["/api/v1/users/me", "/api/v1/users/me/sessions"] * 8]
+    assert codes[:10] == [200] * 10 and codes[-1] == 429
+    assert (await other.api.get("/api/v1/users/me")).status_code == 200  # another user's budget is separate
+
+
+ALL_ROLES = ["STUDENT", "GUARDIAN", "CONTENT_MANAGER", "QUESTION_REVIEWER", "ADMIN", "SUPER_ADMIN"]
+STAFF_ADMIN = frozenset({"ADMIN", "SUPER_ADMIN"})
+GUARDIAN_ONLY = frozenset({"GUARDIAN"})
+
+# The reviewed policy of every protected route. Changing who may call a route must change this table in the same
+# commit, so a widened role set cannot slip through unnoticed (None: any signed-in user in an allowed state).
+EXPECTED_ROLES: dict[tuple[str, str], frozenset[str] | None] = {
+    **dict.fromkeys(
+        [
+            ("GET", "/api/v1/health/deps"),
+            ("GET", "/api/v1/admin/users"),
+            ("POST", "/api/v1/admin/users/{user_id}/roles"),
+            ("POST", "/api/v1/admin/users/{user_id}/suspend"),
+            ("POST", "/api/v1/admin/users/{user_id}/totp-reset"),
+            ("GET", "/api/v1/audit"),
+            ("GET", "/api/v1/audit/verify"),
+            ("GET", "/api/v1/admin/feature-flags"),
+            ("PATCH", "/api/v1/admin/feature-flags/{key}"),
+            ("GET", "/api/v1/admin/privacy-requests"),
+        ],
+        STAFF_ADMIN,
+    ),
+    **dict.fromkeys(
+        [
+            ("GET", "/api/v1/consent/guardian/children"),
+            ("GET", "/api/v1/consent/guardian/{token}"),
+            ("POST", "/api/v1/consent/guardian/{token}/verify"),
+            ("POST", "/api/v1/consent/guardian/{token}/decision"),
+        ],
+        GUARDIAN_ONLY,
+    ),
+    **dict.fromkeys(
+        [
+            ("GET", "/api/v1/auth/me"),
+            ("POST", "/api/v1/auth/totp/setup"),
+            ("POST", "/api/v1/auth/totp/confirm"),
+            ("GET", "/api/v1/users/me"),
+            ("PATCH", "/api/v1/users/me"),
+            ("POST", "/api/v1/users/me/password"),
+            ("GET", "/api/v1/users/me/sessions"),
+            ("POST", "/api/v1/users/me/sessions/{session_id}/revoke"),
+            ("POST", "/api/v1/users/me/sessions/revoke-others"),
+            ("POST", "/api/v1/users/me/privacy-requests"),
+            ("GET", "/api/v1/users/me/privacy-requests"),
+            ("POST", "/api/v1/consent/guardian-invites"),
+            ("GET", "/api/v1/consent/records"),
+            ("POST", "/api/v1/consent/withdraw"),
+        ]
+    ),
+}
+
+
+async def test_declared_route_roles_match_the_reviewed_table(app: Any) -> None:
+    declared = {(m, p): _allowed_roles(r) for m, p, r in _routes(app) if (m, p) not in PUBLIC_ROUTES}
+    assert declared == EXPECTED_ROLES
+
+
+@pytest.mark.parametrize("role", ALL_ROLES)
+async def test_role_by_route_matrix(role: str, app: Any, make_client: Any, owner_engine: AsyncEngine) -> None:
+    """Exit criterion E2: every protected route, every role. A role outside the route's allowed set is refused with
+    403 before the request body is even read; a role inside it is never refused as forbidden (reads only, so the
+    matrix changes nothing)."""
+    if role in ("STUDENT", "GUARDIAN"):
+        acc = await adult(make_client, account_type=role)
+    else:
+        acc = await staff(make_client, owner_engine, role)
+    refused = allowed = 0
+    for method, path, _route in _routes(app):
+        if (method, path) in PUBLIC_ROUTES:
+            continue
+        roles = EXPECTED_ROLES[(method, path)]
+        if roles is not None and role not in roles:
+            r = await acc.api.send(method, _concrete(path), {})
+            assert r.status_code == 403 and problem_code(r) == "forbidden", f"{role} {method} {path} -> {r.status_code}"
+            refused += 1
+        elif method == "GET":
+            r = await acc.api.send(method, _concrete(path), None)
+            assert problem_code(r) != "forbidden" if r.status_code >= 400 else True, f"{role} {method} {path}"
+            allowed += 1
+    assert refused + allowed >= 10

@@ -114,8 +114,9 @@ async def guardian_children(principal: GuardianUser, db: SessionDep) -> Envelope
 )
 async def guardian_info(token: str, principal: GuardianUser, db: SessionDep) -> Envelope[GuardianTokenInfoOut]:
     g = await consent.guardian_by_token(db, token)
-    child = await db.get(User, g.child_user_id)
     guardian = await _user(db, principal)
+    consent.ensure_invited_account(g, guardian)
+    child = await db.get(User, g.child_user_id)
     notice = await current_notice(db, "CHILD_GUARDIAN", guardian.preferred_language) or await current_notice(
         db, "CHILD_GUARDIAN", "en"
     )
@@ -166,7 +167,9 @@ async def guardian_decision(
 @router.get("/records", response_model=Envelope[list[ConsentRecordOut]])
 async def records(principal: ConsentUser, db: SessionDep) -> Envelope[list[ConsentRecordOut]]:
     """Own consent history, plus records for children the caller is the verified guardian of."""
-    child_ids = select(Guardian.child_user_id).where(Guardian.guardian_user_id == principal.user_id)
+    child_ids = select(Guardian.child_user_id).where(
+        Guardian.guardian_user_id == principal.user_id, Guardian.status.in_(consent.LINKED_STATUSES)
+    )
     rows = (
         (
             await db.execute(
@@ -203,8 +206,17 @@ async def records(principal: ConsentUser, db: SessionDep) -> Envelope[list[Conse
 @router.post(
     "/withdraw", response_model=Envelope[WithdrawOut], dependencies=[Depends(rate_limit("withdraw", 20, 3600))]
 )
-async def withdraw(data: WithdrawIn, principal: ConsentUser, db: SessionDep) -> Envelope[WithdrawOut]:
+async def withdraw(
+    data: WithdrawIn, principal: ConsentUser, request: Request, db: SessionDep
+) -> Envelope[WithdrawOut] | Response:
+    """Accepts an Idempotency-Key: a retried withdrawal (flaky network) answers once and records one withdrawal."""
     if data.child_user_id is not None and RoleCode.GUARDIAN not in principal.roles:
         raise Problem(404, "not_found")
+    claim = await idempotency.begin(db, request, scope=f"user:{principal.user_id}", payload=data)
+    if isinstance(claim, Response):
+        return claim
     effect = await consent.withdraw(db, await _user(db, principal), data.purpose, data.child_user_id)
-    return ok(WithdrawOut(purpose=data.purpose, effect=effect))
+    out = ok(WithdrawOut(purpose=data.purpose, effect=effect))
+    await idempotency.complete(db, claim, 200, out)
+    await db.commit()
+    return out

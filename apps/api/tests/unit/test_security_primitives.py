@@ -104,6 +104,11 @@ async def test_password_hashing_does_not_block_the_event_loop(s: Settings) -> No
     import time
 
     slow = s.model_copy(update={"argon2_time_cost": 3, "argon2_memory_kib": 65536})
+    # A hash run on the loop would stall it for at least one whole hash. Measure that, so the
+    # limit separates "blocking" from ordinary OS scheduling noise on a busy machine.
+    t0 = time.perf_counter()
+    passwords.hasher(slow).hash("calibration passphrase")
+    one_hash = time.perf_counter() - t0
     ticks: list[float] = []
 
     async def ticker() -> None:
@@ -117,8 +122,9 @@ async def test_password_hashing_does_not_block_the_event_loop(s: Settings) -> No
     elapsed = time.perf_counter() - start
     t.cancel()
     gaps = [b - a for a, b in itertools.pairwise(ticks)]
-    assert elapsed > 0.05, "hashing was unexpectedly fast; test would prove nothing"
-    assert max(gaps) < 0.05, f"event loop stalled for {max(gaps):.3f}s"
+    assert one_hash > 0.05, "hashing was unexpectedly fast; test would prove nothing"
+    assert elapsed > one_hash
+    assert max(gaps) < one_hash / 2, f"event loop stalled for {max(gaps):.3f}s (one hash: {one_hash:.3f}s)"
 
 
 @pytest.mark.parametrize("pw", ["short", "password", "12345678", "examverse1", "aditya1234"])
@@ -227,19 +233,35 @@ def test_log_redaction() -> None:
     assert out["status_code"] == 200 and out["path"] == "/api" and out["event"] == "x"
 
 
-def test_production_settings_guards() -> None:
-    with pytest.raises(ValueError, match="debug"):
-        Settings(environment="production", debug=True, jwt_key_id="p", allowed_origins=["https://x"])
-    with pytest.raises(ValueError, match="https"):
-        Settings(environment="production", jwt_key_id="p", allowed_origins=["http://x"])
-    with pytest.raises(ValueError, match="signing key"):
-        Settings(environment="production", jwt_key_id="dev-1", allowed_origins=["https://x"])
-    with pytest.raises(ValueError, match="cookie_secure"):
-        Settings(environment="production", jwt_key_id="p", cookie_secure=False, allowed_origins=["https://x"])
-    for env in ("staging", "production"):
-        with pytest.raises(ValueError, match="rate_limit_multiplier"):
-            Settings(environment=env, jwt_key_id="p", allowed_origins=["https://x"], rate_limit_multiplier=50)
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_deployed_settings_guards(env: str) -> None:
+    from tests.conftest import deployed_settings
+
+    assert deployed_settings(env).environment == env  # the baseline passes
+    cases: list[tuple[dict[str, object], str]] = [
+        ({"debug": True}, "debug"),
+        ({"cookie_secure": False}, "cookie_secure"),
+        ({"allowed_origins": ["http://x.example"]}, "allowed_origins"),
+        ({"public_base_url": "http://x.example"}, "public_base_url"),
+        ({"jwt_key_id": "dev-1"}, "signing key"),
+        ({"valkey_url": None}, "valkey_url"),
+        ({"breached_password_check": "off"}, "breached_password_check"),
+        ({"hmac_key": "c2hvcnQ"}, "hmac_key"),
+        ({"data_encryption_key": "not base64!"}, "data_encryption_key"),
+        ({"rate_limit_multiplier": 50}, "rate_limit_multiplier"),
+        ({"enable_dev_routes": True}, "enable_dev_routes"),
+    ]
+    for overrides, message in cases:
+        with pytest.raises(ValueError, match=message):
+            deployed_settings(env, **overrides)
     assert Settings(environment="test", rate_limit_multiplier=50).rate_limit_multiplier == 50
+
+
+def test_environment_has_no_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A deploy that forgets EXAMVERSE_ENVIRONMENT must not start as "development" (security review H1)."""
+    monkeypatch.delenv("EXAMVERSE_ENVIRONMENT")
+    with pytest.raises(ValueError, match="environment"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
 
 
 def test_exception_logs_have_no_frame_locals_and_scrub_quoted_values(capsys: pytest.CaptureFixture[str]) -> None:

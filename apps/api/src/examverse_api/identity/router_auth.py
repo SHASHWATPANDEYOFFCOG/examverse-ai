@@ -22,6 +22,7 @@ from examverse_api.identity.schemas import (
     LoginIn,
     LoginOut,
     MeOut,
+    ReauthIn,
     RegisterIn,
     ResetIn,
     TokenIn,
@@ -112,6 +113,9 @@ async def refresh(request: Request, response: Response, db: SessionDep) -> Respo
         failed = problem_response(p.status, p.code, p.detail, headers=p.headers, instance=request.url.path)
         clear_session_cookies(failed, settings, keep_csrf=True)
         return failed
+    if isinstance(issued, service.AccessOnly):  # concurrent refresh in the grace window: keep the refresh cookie
+        set_access_cookie(response, settings, issued.access_token)
+        return None
     set_session_cookies(
         response,
         settings,
@@ -164,8 +168,12 @@ async def me(principal: SignedIn, response: Response, db: SessionDep) -> Envelop
 
 
 @router.post("/totp/setup", response_model=Envelope[TotpSetupOut], dependencies=[Depends(rate_limit("totp", 10, 600))])
-async def totp_setup(principal: SignedIn, db: SessionDep) -> Envelope[TotpSetupOut]:
-    return ok(TotpSetupOut(otpauth_uri=await service.totp_setup(db, get_settings(), principal.user_id)))
+async def totp_setup(data: ReauthIn, principal: SignedIn, db: SessionDep) -> Envelope[TotpSetupOut]:
+    """Needs the account password: someone holding only a signed-in session (a shared phone) must not be able to
+    enrol their own authenticator and lock the owner out (security review M4)."""
+    settings = get_settings()
+    await service.reauthenticate(db, settings, principal.user_id, data.password)
+    return ok(TotpSetupOut(otpauth_uri=await service.totp_setup(db, settings, principal.user_id)))
 
 
 @router.post("/totp/confirm", status_code=204, dependencies=[Depends(rate_limit("totp", 10, 600))])

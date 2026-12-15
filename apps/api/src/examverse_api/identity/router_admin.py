@@ -12,13 +12,15 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 
+from examverse_api.core.config import get_settings
 from examverse_api.core.deps import SessionDep
 from examverse_api.core.envelope import Envelope, Page, PagedEnvelope, ok
 from examverse_api.core.errors import Problem
 from examverse_api.core.ids import utcnow
 from examverse_api.core.pagination import Cursor, Limit, decode_cursor, encode_cursor
+from examverse_api.core.ratelimit import rate_limit
 from examverse_api.identity import service
 from examverse_api.identity.deps import Principal, require_user
 from examverse_api.identity.models import (
@@ -31,9 +33,17 @@ from examverse_api.identity.models import (
     User,
     UserRole,
 )
-from examverse_api.identity.schemas import AdminUserOut, Email, PrivacyRequestOut, RoleChangeIn, SuspendIn
+from examverse_api.identity.schemas import (
+    AdminChangeIn,
+    AdminUserOut,
+    Email,
+    PrivacyRequestOut,
+    RoleChangeIn,
+    SuspendIn,
+    TotpResetIn,
+)
 from examverse_api.platform import audit, flags
-from examverse_api.platform.models import AuditLog, FeatureFlag
+from examverse_api.platform.models import FeatureFlag
 
 router = APIRouter(tags=["admin"])
 
@@ -52,7 +62,34 @@ async def _admin_user_out(db: SessionDep, user: User) -> AdminUserOut:
         age_band=user.age_band,
         roles=await service.role_codes(db, user.id),
         created_at=user.created_at,
+        version=user.version,
+        totp_enabled=user.totp_enabled_at is not None,
     )
+
+
+async def _locked_target(
+    db: SessionDep, principal: Principal, user_id: uuid.UUID, data: AdminChangeIn, *, self_code: str, self_msg: str
+) -> tuple[User, list[str]]:
+    """Shared checks for every admin change to an account: not yourself, the admin's own password (re-auth), the
+    target exists, the change is based on its current version, and only a SUPER_ADMIN touches an ADMIN or
+    SUPER_ADMIN account in any way (security review M5)."""
+    if user_id == principal.user_id:
+        raise Problem(403, self_code, self_msg)
+    await service.reauthenticate(db, get_settings(), principal.user_id, data.password)
+    target = (
+        await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)).with_for_update())
+    ).scalar_one_or_none()
+    if target is None:
+        raise Problem(404, "not_found")
+    roles = await service.role_codes(db, user_id)
+    if set(roles) & PROTECTED_ROLES and RoleCode.SUPER_ADMIN not in principal.roles:
+        raise Problem(403, "forbidden", "Only a super admin can change an admin's account.")
+    if target.version != data.version:
+        raise Problem(409, "version_conflict", "This account changed since you loaded it. Reload and try again.")
+    return target, roles
+
+
+REAUTH_LIMIT = Depends(rate_limit("reauth", 10, 600))
 
 
 @router.get("/admin/users", response_model=PagedEnvelope[AdminUserOut])
@@ -83,7 +120,7 @@ async def list_users(
     return PagedEnvelope[AdminUserOut](data=data, meta=Page(next_cursor=nxt, has_more=more))
 
 
-@router.post("/admin/users/{user_id}/roles", response_model=Envelope[AdminUserOut])
+@router.post("/admin/users/{user_id}/roles", response_model=Envelope[AdminUserOut], dependencies=[REAUTH_LIMIT])
 async def change_role(
     user_id: uuid.UUID, data: RoleChangeIn, principal: AdminUser, db: SessionDep
 ) -> Envelope[AdminUserOut]:
@@ -91,11 +128,9 @@ async def change_role(
         raise Problem(403, "cannot_change_own_roles", "You cannot change your own roles.")
     if data.role in PROTECTED_ROLES and RoleCode.SUPER_ADMIN not in principal.roles:
         raise Problem(403, "forbidden", "Only a super admin can manage this role.")
-    target = (
-        await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)).with_for_update())
-    ).scalar_one_or_none()
-    if target is None:
-        raise Problem(404, "not_found")
+    target, before = await _locked_target(
+        db, principal, user_id, data, self_code="cannot_change_own_roles", self_msg="You cannot change your own roles."
+    )
     if data.action == "GRANT" and target.age_band != AgeBand.ADULT:
         if data.role == RoleCode.GUARDIAN:
             raise Problem(422, "guardian_must_be_adult", "A guardian must be 18 or older.")
@@ -105,7 +140,6 @@ async def change_role(
     existing = (
         await db.execute(select(UserRole).where(UserRole.user_id == user_id, UserRole.role_id == rid).with_for_update())
     ).scalar_one_or_none()
-    before = await service.role_codes(db, user_id)
     if data.action == "GRANT":
         if existing is None:
             db.add(UserRole(user_id=user_id, role_id=rid, granted_by=principal.user_id))
@@ -115,19 +149,26 @@ async def change_role(
         if existing is None or existing.revoked_at is not None:
             raise Problem(409, "role_not_held", "The user does not hold this role.")
         if data.role == RoleCode.SUPER_ADMIN:
-            remaining = (
-                await db.execute(
-                    select(func.count())
-                    .select_from(UserRole)
-                    .join(Role, Role.id == UserRole.role_id)
-                    .where(
-                        Role.code == RoleCode.SUPER_ADMIN, UserRole.revoked_at.is_(None), UserRole.user_id != user_id
+            # Lock every active SUPER_ADMIN grant before counting, so two super admins revoking each other at the
+            # same moment cannot both succeed and leave none: the second waits, then sees the first's revocation.
+            holders = set(
+                (
+                    await db.execute(
+                        select(UserRole.user_id)
+                        .join(Role, Role.id == UserRole.role_id)
+                        .where(Role.code == RoleCode.SUPER_ADMIN, UserRole.revoked_at.is_(None))
+                        .with_for_update(of=UserRole)
                     )
                 )
-            ).scalar_one()
-            if remaining == 0:
+                .scalars()
+                .all()
+            )
+            if principal.user_id not in holders:
+                raise Problem(403, "forbidden", "Only a super admin can manage this role.")
+            if not holders - {user_id}:
                 raise Problem(409, "last_super_admin", "At least one super admin must remain.")
         existing.revoked_at = utcnow()
+    target.version += 1
     await db.flush()
     after = await service.role_codes(db, user_id)
     # Privilege changes end the target's sessions so new tokens carry the new role set and session lifetimes.
@@ -145,18 +186,11 @@ async def change_role(
     return ok(await _admin_user_out(db, target))
 
 
-@router.post("/admin/users/{user_id}/suspend", response_model=Envelope[AdminUserOut])
+@router.post("/admin/users/{user_id}/suspend", response_model=Envelope[AdminUserOut], dependencies=[REAUTH_LIMIT])
 async def suspend(user_id: uuid.UUID, data: SuspendIn, principal: AdminUser, db: SessionDep) -> Envelope[AdminUserOut]:
-    if user_id == principal.user_id:
-        raise Problem(403, "cannot_suspend_self", "You cannot suspend your own account.")
-    target = (
-        await db.execute(select(User).where(User.id == user_id, User.deleted_at.is_(None)).with_for_update())
-    ).scalar_one_or_none()
-    if target is None:
-        raise Problem(404, "not_found")
-    roles = await service.role_codes(db, user_id)
-    if set(roles) & PROTECTED_ROLES and RoleCode.SUPER_ADMIN not in principal.roles:
-        raise Problem(403, "forbidden", "Only a super admin can suspend an admin.")
+    target, _ = await _locked_target(
+        db, principal, user_id, data, self_code="cannot_suspend_self", self_msg="You cannot suspend your own account."
+    )
     before = target.account_state
     target.account_state = AccountState.SUSPENDED.value
     target.version += 1
@@ -169,6 +203,37 @@ async def suspend(user_id: uuid.UUID, data: SuspendIn, principal: AdminUser, db:
         entity_id=user_id,
         before={"account_state": before},
         after={"account_state": target.account_state, "reason": data.reason, "sessions_revoked": n},
+    )
+    await db.commit()
+    return ok(await _admin_user_out(db, target))
+
+
+@router.post("/admin/users/{user_id}/totp-reset", response_model=Envelope[AdminUserOut], dependencies=[REAUTH_LIMIT])
+async def reset_totp(
+    user_id: uuid.UUID, data: TotpResetIn, principal: AdminUser, db: SessionDep
+) -> Envelope[AdminUserOut]:
+    """Recovery for a lost authenticator: turns two-step sign-in off and signs the account out everywhere. The owner
+    (staff must) sets it up again at next sign-in. Only a SUPER_ADMIN may do this for an ADMIN or SUPER_ADMIN."""
+    target, _ = await _locked_target(
+        db,
+        principal,
+        user_id,
+        data,
+        self_code="cannot_reset_own_totp",
+        self_msg="You cannot reset your own two-step sign-in.",
+    )
+    if target.totp_enabled_at is None and target.totp_secret_enc is None:
+        raise Problem(409, "totp_not_enabled", "Two-step sign-in is not on for this account.")
+    target.totp_secret_enc, target.totp_enabled_at, target.totp_last_step = None, None, None
+    target.version += 1
+    n = await service.revoke_all_sessions(db, user_id, "ADMIN")
+    await audit.record(
+        db,
+        actor=principal.actor(),
+        action="admin.totp_reset",
+        entity_type="user",
+        entity_id=user_id,
+        after={"reason": data.reason, "sessions_revoked": n},
     )
     await db.commit()
     return ok(await _admin_user_out(db, target))
@@ -200,24 +265,23 @@ async def list_audit(
     limit: Limit = 20,
     cursor: Cursor = None,
 ) -> PagedEnvelope[AuditOut]:
-    stmt = select(AuditLog)
-    if entity_type:
-        stmt = stmt.where(AuditLog.entity_type == entity_type)
-    if entity_id:
-        stmt = stmt.where(AuditLog.entity_id == entity_id)
-    if actor:
-        stmt = stmt.where(AuditLog.actor_user_id == actor)
-    if from_:
-        stmt = stmt.where(AuditLog.occurred_at >= from_)
-    if to:
-        stmt = stmt.where(AuditLog.occurred_at < to)
     pos = decode_cursor("audit", cursor)
+    before_seq = None
     if pos is not None:
         seq = pos.get("seq")
         if not isinstance(seq, int):
             raise Problem(400, "invalid_cursor", "The page cursor is invalid. Start from the first page.")
-        stmt = stmt.where(AuditLog.seq < seq)
-    rows = (await db.execute(stmt.order_by(AuditLog.seq.desc()).limit(limit + 1))).scalars().all()
+        before_seq = seq
+    rows = await audit.list_entries(
+        db,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        actor_user_id=actor,
+        occurred_from=from_,
+        occurred_to=to,
+        before_seq=before_seq,
+        limit=limit + 1,
+    )
     page, more = rows[:limit], len(rows) > limit
     data = [
         AuditOut(
@@ -281,13 +345,12 @@ def _flag_out(f: FeatureFlag) -> FlagOut:
 
 @router.get("/admin/feature-flags", response_model=Envelope[list[FlagOut]])
 async def list_flags(principal: AdminUser, db: SessionDep) -> Envelope[list[FlagOut]]:
-    rows = (await db.execute(select(FeatureFlag).order_by(FeatureFlag.key).limit(200))).scalars().all()
-    return ok([_flag_out(f) for f in rows])
+    return ok([_flag_out(f) for f in await flags.list_all(db)])
 
 
 @router.patch("/admin/feature-flags/{key}", response_model=Envelope[FlagOut])
 async def patch_flag(key: str, data: FlagPatchIn, principal: AdminUser, db: SessionDep) -> Envelope[FlagOut]:
-    f = (await db.execute(select(FeatureFlag).where(FeatureFlag.key == key).with_for_update())).scalar_one_or_none()
+    f = await flags.lock(db, key)
     if f is None:
         raise Problem(404, "not_found")
     if key in PROTECTED_FLAGS:

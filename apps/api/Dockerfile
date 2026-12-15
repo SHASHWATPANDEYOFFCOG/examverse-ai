@@ -18,9 +18,13 @@ FROM python:3.13-slim
 RUN useradd --system --uid 10001 --no-create-home app
 WORKDIR /app
 COPY --from=build --chown=root:root /app /app
-ENV PATH=/app/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# The image defaults to production; only the local Compose file overrides it. Production settings refuse to start
+# without https origins, Valkey, the breached-password check and real keys.
+ENV PATH=/app/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 EXAMVERSE_ENVIRONMENT=production
 USER 10001
 EXPOSE 8000
 # --proxy-headers: client IPs come from Caddy only (FORWARDED_ALLOW_IPS is set to Caddy's address in Compose).
 # Keep-alive longer than the proxy's idle timeout, so the proxy never reuses a socket uvicorn just closed.
-CMD ["uvicorn", "examverse_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-keep-alive", "75"]
+# --no-access-log: uvicorn's own access line has the raw path, query and client IP (guardian tokens, searched
+# emails). The app's structured log records route templates instead (ADR-030).
+CMD ["uvicorn", "examverse_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-access-log", "--timeout-keep-alive", "75"]

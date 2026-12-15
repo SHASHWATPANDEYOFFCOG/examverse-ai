@@ -42,6 +42,14 @@
             },
             "title": "Roles",
             "type": "array"
+          },
+          "totp_enabled": {
+            "title": "Totp Enabled",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -51,7 +59,9 @@
           "account_state",
           "age_band",
           "roles",
-          "created_at"
+          "created_at",
+          "version",
+          "totp_enabled"
         ],
         "title": "AdminUserOut",
         "type": "object"
@@ -713,28 +723,6 @@
           "data"
         ],
         "title": "Envelope[list[SessionOut]]",
-        "type": "object"
-      },
-      "Envelope_list_dict_str__Any___": {
-        "properties": {
-          "data": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "additionalProperties": true,
-            "title": "Meta",
-            "type": "object"
-          }
-        },
-        "required": [
-          "data"
-        ],
-        "title": "Envelope[list[dict[str, Any]]]",
         "type": "object"
       },
       "FlagOut": {
@@ -1542,6 +1530,12 @@
             "title": "Action",
             "type": "string"
           },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
           "role": {
             "enum": [
               "SUPER_ADMIN",
@@ -1553,9 +1547,15 @@
             ],
             "title": "Role",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
+          "password",
+          "version",
           "role",
           "action"
         ],
@@ -1608,14 +1608,26 @@
       "SuspendIn": {
         "additionalProperties": false,
         "properties": {
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
           "reason": {
             "maxLength": 500,
             "minLength": 3,
             "title": "Reason",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
+          "password",
+          "version",
           "reason"
         ],
         "title": "SuspendIn",
@@ -1650,6 +1662,34 @@
           "code"
         ],
         "title": "TotpConfirmIn",
+        "type": "object"
+      },
+      "TotpResetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "password",
+          "version",
+          "reason"
+        ],
+        "title": "TotpResetIn",
         "type": "object"
       },
       "TotpSetupOut": {
@@ -2158,6 +2198,60 @@
         ]
       }
     },
+    "/api/v1/admin/users/{user_id}/totp-reset": {
+      "post": {
+        "description": "Recovery for a lost authenticator: turns two-step sign-in off and signs the account out everywhere. The owner\n(staff must) sets it up again at next sign-in. Only a SUPER_ADMIN may do this for an ADMIN or SUPER_ADMIN.",
+        "operationId": "reset_totp_api_v1_admin_users__user_id__totp_reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AdminUserOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Totp",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "list_audit_api_v1_audit_get",
@@ -2583,7 +2677,18 @@
     },
     "/api/v1/auth/totp/setup": {
       "post": {
+        "description": "Needs the account password: someone holding only a signed-in session (a shared phone) must not be able to\nenrol their own authenticator and lock the owner out (security review M4).",
         "operationId": "totp_setup_api_v1_auth_totp_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -2594,6 +2699,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Totp Setup",
@@ -2929,6 +3044,7 @@
     },
     "/api/v1/consent/withdraw": {
       "post": {
+        "description": "Accepts an Idempotency-Key: a retried withdrawal (flaky network) answers once and records one withdrawal.",
         "operationId": "withdraw_api_v1_consent_withdraw_post",
         "requestBody": {
           "content": {
@@ -2965,62 +3081,6 @@
         "summary": "Withdraw",
         "tags": [
           "consent"
-        ]
-      }
-    },
-    "/api/v1/dev/mailbox": {
-      "get": {
-        "operationId": "mailbox_api_v1_dev_mailbox_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "to",
-            "required": true,
-            "schema": {
-              "maxLength": 254,
-              "minLength": 3,
-              "title": "To",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 10,
-              "maximum": 50,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_list_dict_str__Any___"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Mailbox",
-        "tags": [
-          "dev"
         ]
       }
     },

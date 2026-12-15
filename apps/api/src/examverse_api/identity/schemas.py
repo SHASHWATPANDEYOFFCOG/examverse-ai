@@ -226,12 +226,25 @@ class AdminUserOut(BaseModel):
     age_band: str
     roles: list[str]
     created_at: datetime
+    version: int  # send back with any change (optimistic concurrency)
+    totp_enabled: bool
 
 
-class RoleChangeIn(In):
+class AdminChangeIn(In):
+    """Every admin change to an account re-checks the admin's password and names the version it was based on."""
+
+    password: Password
+    version: int
+
+
+class RoleChangeIn(AdminChangeIn):
     role: Literal["SUPER_ADMIN", "ADMIN", "CONTENT_MANAGER", "QUESTION_REVIEWER", "STUDENT", "GUARDIAN"]
     action: Literal["GRANT", "REVOKE"]
 
 
-class SuspendIn(In):
+class SuspendIn(AdminChangeIn):
+    reason: Annotated[str, StringConstraints(min_length=3, max_length=500)]
+
+
+class TotpResetIn(AdminChangeIn):
     reason: Annotated[str, StringConstraints(min_length=3, max_length=500)]

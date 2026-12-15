@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import structlog
 from fastapi import Request
@@ -154,7 +154,9 @@ async def register(db: AsyncSession, settings: Settings, mailer: Mailer, data: R
         await db.execute(select(User).where(User.email == data.email, User.deleted_at.is_(None)))
     ).scalar_one_or_none()
     if existing is not None:
-        # No account enumeration (V6.3.x): same response; the owner of the address is told instead.
+        # No account enumeration (V6.3.x): same response and the same work (one Argon2 hash, as for a new account,
+        # so the timing matches); the owner of the address is told instead.
+        await passwords.hash_password(settings, data.password)
         await mailer.send(
             db,
             user_id=existing.id,
@@ -253,6 +255,14 @@ class IssuedSession:
     session_id: uuid.UUID
 
 
+@dataclass(frozen=True, slots=True)
+class AccessOnly:
+    """A concurrent refresh inside the grace window: a new access token; the browser keeps its refresh cookie."""
+
+    access_token: str
+    session_id: uuid.UUID
+
+
 def _lifetimes(settings: Settings, roles: list[str]) -> tuple[int, int, int]:
     if set(roles) & STAFF_ROLES:
         return settings.staff_session_idle_seconds, settings.staff_session_absolute_seconds, settings.max_sessions_staff
@@ -300,6 +310,12 @@ async def _create_session(
     return IssuedSession(access, refresh, min(idle, absolute), sess.id)
 
 
+INVALID_CREDENTIALS = (
+    "Email or password is incorrect, or sign-in is paused after repeated attempts. "
+    "Wait a few minutes or reset your password."
+)
+
+
 async def login(
     db: AsyncSession, settings: Settings, data: LoginIn, request: Request
 ) -> tuple[User | None, list[str], IssuedSession | None]:
@@ -309,20 +325,16 @@ async def login(
         await db.execute(select(User).where(User.email == data.email, User.deleted_at.is_(None)).with_for_update())
     ).scalar_one_or_none()
     now = utcnow()
-    if user is not None and user.locked_until is not None and user.locked_until > now:
-        raise Problem(
-            429,
-            "too_many_attempts",
-            "Too many attempts. Try again later.",
-            headers={"Retry-After": str(int((user.locked_until - now).total_seconds()) + 1)},
-        )
+    # The password is always checked (same work for every case), and a locked account answers exactly like a wrong
+    # password, so neither timing nor status says whether an address has an account (V6.3.8).
     ok, needs_rehash = await passwords.verify_password(settings, user.password_hash if user else None, data.password)
     actor_ip = ip_hash(settings, request)
-    if user is None or not ok:
-        if user is not None:
+    locked = user is not None and user.locked_until is not None and user.locked_until > now
+    if user is None or not ok or locked:
+        if user is not None and not locked:
             await _register_failure(db, settings, user, actor_ip, "password")
             await db.commit()
-        raise Problem(401, "invalid_credentials", "Email or password is incorrect.")
+        raise Problem(401, "invalid_credentials", INVALID_CREDENTIALS)
     if user.account_state in (AccountState.SUSPENDED, AccountState.DELETED, AccountState.PENDING_DELETION):
         raise Problem(403, "account_unavailable", "This account cannot sign in. Contact support.")
     amr = ["pwd"]
@@ -370,7 +382,30 @@ async def _register_failure(db: AsyncSession, settings: Settings, user: User, ac
     )
 
 
-async def refresh(db: AsyncSession, settings: Settings, refresh_token: str, request: Request) -> IssuedSession:
+# Two tabs (or a tab and the service worker) refreshing at the same moment send the same cookie; the second waits on
+# the row lock and then finds it already rotated. Within this window that is concurrency, not theft: it gets a new
+# access token and the refresh cookie the first response set is left alone. After it, it is treated as reuse.
+REFRESH_GRACE = timedelta(seconds=20)
+
+
+async def _usable_session_user(db: AsyncSession, sess: UserSession, now: datetime) -> User:
+    if sess.revoked_at is not None or sess.expires_at <= now or sess.idle_expires_at <= now:
+        raise Problem(401, "unauthenticated", "Sign in to continue.")
+    user = await db.get(User, sess.user_id)
+    if (
+        user is None
+        or user.deleted_at is not None
+        or user.account_state in (AccountState.SUSPENDED, AccountState.DELETED)
+    ):
+        sess.revoked_at, sess.revoke_reason = now, "ADMIN"
+        await db.commit()
+        raise Problem(401, "unauthenticated", "Sign in to continue.")
+    return user
+
+
+async def refresh(
+    db: AsyncSession, settings: Settings, refresh_token: str, request: Request
+) -> IssuedSession | AccessOnly:
     h = sha256(refresh_token)
     now = utcnow()
     sess = (
@@ -380,6 +415,14 @@ async def refresh(db: AsyncSession, settings: Settings, refresh_token: str, requ
         reused = (
             await db.execute(select(UserSession).where(UserSession.previous_token_hash == h).with_for_update())
         ).scalar_one_or_none()
+        if reused is not None and reused.revoked_at is None and now - reused.rotated_at <= REFRESH_GRACE:
+            user = await _usable_session_user(db, reused, now)
+            roles = await role_codes(db, user.id)
+            access = issue_access_token(
+                settings, AccessClaims(user.id, reused.id, tuple(roles), user.age_band, tuple(reused.amr))
+            )
+            await db.commit()
+            return AccessOnly(access, reused.id)
         if reused is not None and reused.revoked_at is None:
             reused.revoked_at, reused.revoke_reason = now, "REUSE_DETECTED"
             await audit.record(
@@ -393,17 +436,7 @@ async def refresh(db: AsyncSession, settings: Settings, refresh_token: str, requ
             log.warning("refresh_token_reuse_detected", session_id=str(reused.id))
             raise Problem(401, "session_revoked", "Your session was ended for safety. Sign in again.")
         raise Problem(401, "unauthenticated", "Sign in to continue.")
-    if sess.revoked_at is not None or sess.expires_at <= now or sess.idle_expires_at <= now:
-        raise Problem(401, "unauthenticated", "Sign in to continue.")
-    user = await db.get(User, sess.user_id)
-    if (
-        user is None
-        or user.deleted_at is not None
-        or user.account_state in (AccountState.SUSPENDED, AccountState.DELETED)
-    ):
-        sess.revoked_at, sess.revoke_reason = now, "ADMIN"
-        await db.commit()
-        raise Problem(401, "unauthenticated", "Sign in to continue.")
+    user = await _usable_session_user(db, sess, now)
     roles = await role_codes(db, user.id)
     idle, _, _ = _lifetimes(settings, roles)
     new_refresh = random_token(32)
@@ -464,13 +497,20 @@ async def forgot_password(db: AsyncSession, settings: Settings, mailer: Mailer, 
         binding=signed.binding_of(user.password_hash),
         ttl_seconds=RESET_TTL,
     )
-    await mailer.send(
-        db,
-        user_id=user.id,
-        to=email,
-        template_key="reset_password",
-        data={"link": f"{settings.public_base_url}/reset-password?token={token}"},
-    )
+    try:
+        await mailer.send(
+            db,
+            user_id=user.id,
+            to=email,
+            template_key="reset_password",
+            data={"link": f"{settings.public_base_url}/reset-password?token={token}"},
+        )
+    except Problem as p:
+        if p.code != "email_unavailable":
+            raise
+        # Answer exactly as for an unknown address (no account enumeration); operators see the failure here.
+        log.error("password_reset_email_unavailable", user_id=str(user.id))
+        return
     await audit.record(
         db, actor=Actor(user.id, None), action="auth.password_reset_requested", entity_type="user", entity_id=user.id
     )

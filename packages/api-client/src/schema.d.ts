@@ -109,6 +109,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{user_id}/totp-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Totp
+         * @description Recovery for a lost authenticator: turns two-step sign-in off and signs the account out everywhere. The owner
+         *     (staff must) sets it up again at next sign-in. Only a SUPER_ADMIN may do this for an ADMIN or SUPER_ADMIN.
+         */
+        post: operations["reset_totp_api_v1_admin_users__user_id__totp_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -308,7 +329,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Totp Setup */
+        /**
+         * Totp Setup
+         * @description Needs the account password: someone holding only a signed-in session (a shared phone) must not be able to
+         *     enrol their own authenticator and lock the owner out (security review M4).
+         */
         post: operations["totp_setup_api_v1_auth_totp_setup_post"];
         delete?: never;
         options?: never;
@@ -464,25 +489,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw */
+        /**
+         * Withdraw
+         * @description Accepts an Idempotency-Key: a retried withdrawal (flaky network) answers once and records one withdrawal.
+         */
         post: operations["withdraw_api_v1_consent_withdraw_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dev/mailbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Mailbox */
-        get: operations["mailbox_api_v1_dev_mailbox_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -670,6 +681,10 @@ export interface components {
             id: string;
             /** Roles */
             roles: string[];
+            /** Totp Enabled */
+            totp_enabled: boolean;
+            /** Version */
+            version: number;
         };
         /** AuditOut */
         AuditOut: {
@@ -963,17 +978,6 @@ export interface components {
         Envelope_list_SessionOut__: {
             /** Data */
             data: components["schemas"]["SessionOut"][];
-            /** Meta */
-            meta?: {
-                [key: string]: unknown;
-            };
-        };
-        /** Envelope[list[dict[str, Any]]] */
-        Envelope_list_dict_str__Any___: {
-            /** Data */
-            data: {
-                [key: string]: unknown;
-            }[];
             /** Meta */
             meta?: {
                 [key: string]: unknown;
@@ -1283,11 +1287,15 @@ export interface components {
              * @enum {string}
              */
             action: "GRANT" | "REVOKE";
+            /** Password */
+            password: string;
             /**
              * Role
              * @enum {string}
              */
             role: "SUPER_ADMIN" | "ADMIN" | "CONTENT_MANAGER" | "QUESTION_REVIEWER" | "STUDENT" | "GUARDIAN";
+            /** Version */
+            version: number;
         };
         /** SessionOut */
         SessionOut: {
@@ -1313,8 +1321,12 @@ export interface components {
         };
         /** SuspendIn */
         SuspendIn: {
+            /** Password */
+            password: string;
             /** Reason */
             reason: string;
+            /** Version */
+            version: number;
         };
         /** TokenIn */
         TokenIn: {
@@ -1325,6 +1337,15 @@ export interface components {
         TotpConfirmIn: {
             /** Code */
             code: string;
+        };
+        /** TotpResetIn */
+        TotpResetIn: {
+            /** Password */
+            password: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
         };
         /** TotpSetupOut */
         TotpSetupOut: {
@@ -1560,6 +1581,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SuspendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_AdminUserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_totp_api_v1_admin_users__user_id__totp_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpResetIn"];
             };
         };
         responses: {
@@ -1882,7 +1938,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReauthIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1891,6 +1951,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_TotpSetupOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2152,38 +2221,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_WithdrawOut_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mailbox_api_v1_dev_mailbox_get: {
-        parameters: {
-            query: {
-                to: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_list_dict_str__Any___"];
                 };
             };
             /** @description Validation Error */

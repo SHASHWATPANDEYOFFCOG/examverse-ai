@@ -86,7 +86,18 @@ async def test_wrong_password_same_error_as_unknown_email(client: Api) -> None:
     assert a.json()["detail"] == b.json()["detail"]
 
 
-async def test_refresh_rotates_and_reuse_revokes_family(make_client: Any) -> None:
+async def _age_rotation(owner_engine: AsyncEngine, user_id: str, seconds: int) -> None:
+    async with owner_engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE identity.user_sessions SET rotated_at = rotated_at - make_interval(secs => :s) "
+                "WHERE user_id = :u"
+            ),
+            {"s": seconds, "u": user_id},
+        )
+
+
+async def test_refresh_rotates_and_reuse_revokes_family(make_client: Any, owner_engine: AsyncEngine) -> None:
     acc = await adult(make_client)
     old_rt = acc.api.http.cookies.get("__Host-ev_rt")
     r = await acc.api.post("/api/v1/auth/refresh")
@@ -94,6 +105,7 @@ async def test_refresh_rotates_and_reuse_revokes_family(make_client: Any) -> Non
     new_rt = acc.api.http.cookies.get("__Host-ev_rt")
     assert new_rt and new_rt != old_rt
     assert (await acc.api.get("/api/v1/users/me")).status_code == 200
+    await _age_rotation(owner_engine, acc.user_id, 30)  # past the concurrent-refresh grace window
 
     # An attacker replays the old refresh token: the whole session is revoked.
     thief = make_client()
@@ -107,6 +119,24 @@ async def test_refresh_rotates_and_reuse_revokes_family(make_client: Any) -> Non
     assert r.status_code == 401
     r = await acc.api.post("/api/v1/auth/refresh")
     assert r.status_code == 401
+
+
+async def test_concurrent_refresh_from_two_tabs_keeps_the_session(make_client: Any) -> None:
+    """Security review L2: two tabs refreshing with the same cookie at once must not look like token theft."""
+    import asyncio
+
+    acc = await adult(make_client)
+    rt = acc.api.http.cookies.get("__Host-ev_rt")
+    tab2 = make_client()
+    tab2.http.cookies.set("__Host-ev_rt", rt, domain="api.examverse.test", path="/")
+    r1, r2 = await asyncio.gather(acc.api.post("/api/v1/auth/refresh"), tab2.post("/api/v1/auth/refresh"))
+    assert (r1.status_code, r2.status_code) == (204, 204), (r1.text, r2.text)
+    # Exactly one response rotated the refresh token; the other only renewed the access token.
+    rotated = [r for r in (r1, r2) if any(c.startswith("__Host-ev_rt=") for c in r.headers.get_list("set-cookie"))]
+    assert len(rotated) == 1
+    assert all(any(c.startswith("__Host-ev_at=") for c in r.headers.get_list("set-cookie")) for r in (r1, r2))
+    assert (await acc.api.get("/api/v1/users/me")).status_code == 200
+    assert (await tab2.get("/api/v1/users/me")).status_code == 200
 
 
 async def test_failed_refresh_keeps_the_csrf_cookie(make_client: Any) -> None:
@@ -167,10 +197,18 @@ async def test_lockout_after_repeated_failures(client: Api, owner_engine: AsyncE
     await register(client, email=email)
     for _ in range(5):
         assert (await login(client, email, "not the password")).status_code == 401
-    r = await login(client, email)  # correct password, but locked
-    assert r.status_code == 429 and problem_code(r) == "too_many_attempts"
-    assert int(r.headers["retry-after"]) >= 1
+    r = await login(client, email)  # correct password, but locked: refused...
+    unknown = await login(client, unique_email(), "not the password")
+    # ...with exactly the answer an unknown address gets, so the lock does not reveal the account (V6.3.8).
+    assert r.status_code == unknown.status_code == 401
+    assert problem_code(r) == problem_code(unknown) == "invalid_credentials"
+    assert r.json()["detail"] == unknown.json()["detail"]
+    assert "retry-after" not in r.headers
     async with owner_engine.begin() as conn:
+        locked = (
+            await conn.execute(text("SELECT locked_until > now() FROM identity.users WHERE email = :e"), {"e": email})
+        ).scalar_one()
+        assert locked is True
         actions = (
             await conn.execute(
                 text(
@@ -214,3 +252,40 @@ async def test_security_headers_and_problem_format(client: Api) -> None:
 async def test_unknown_fields_rejected(client: Api) -> None:
     r = await client.post("/api/v1/auth/login", {"email": unique_email(), "password": "x" * 10, "is_admin": True})
     assert r.status_code == 422 and problem_code(r) == "validation_failed"
+
+
+async def test_register_does_the_same_work_for_an_existing_email(client: Api, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Timing must not reveal an existing account: both paths run one Argon2 hash (V6.3.x)."""
+    from examverse_api.identity import passwords
+
+    email = unique_email()
+    assert (await register(client, email=email)).status_code == 202
+    calls: list[str] = []
+    real = passwords.hash_password
+
+    async def counting(settings: Any, password: str) -> str:
+        calls.append("hash")
+        return await real(settings, password)
+
+    monkeypatch.setattr(passwords, "hash_password", counting)
+    assert (await register(client, email=email)).status_code == 202
+    assert (await register(client, email=unique_email())).status_code == 202
+    assert calls == ["hash", "hash"]
+
+
+async def test_forgot_password_answers_the_same_without_a_mail_provider(client: Api) -> None:
+    """Security review L6: with no provider configured, a known address must not get a 503 an unknown one does not."""
+    from examverse_api.platform.notifications import UnconfiguredMailer
+
+    known = unique_email()
+    assert (await register(client, email=known)).status_code == 202
+    await verify_latest(client, known)
+    app = client.http._transport.app  # type: ignore[attr-defined]
+    saved = app.state.mailer
+    app.state.mailer = UnconfiguredMailer()
+    try:
+        a = await client.post("/api/v1/auth/password/forgot", {"email": known})
+        b = await client.post("/api/v1/auth/password/forgot", {"email": unique_email()})
+    finally:
+        app.state.mailer = saved
+    assert a.status_code == b.status_code == 202

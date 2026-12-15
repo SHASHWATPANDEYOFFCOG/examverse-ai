@@ -7,6 +7,7 @@ name: examverse
 
 x-api-env: &api-env
   EXAMVERSE_ENVIRONMENT: development
+  EXAMVERSE_ENABLE_DEV_ROUTES: "true"
   EXAMVERSE_PUBLIC_BASE_URL: http://localhost:8080
   EXAMVERSE_ALLOWED_ORIGINS: '["http://localhost:8080"]'
   EXAMVERSE_COOKIE_SECURE: "true"
@@ -109,7 +110,7 @@ services:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').status != 200)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status != 200)"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -127,7 +128,7 @@ services:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').status != 200)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status != 200)"]
       interval: 10s
       timeout: 5s
       retries: 10

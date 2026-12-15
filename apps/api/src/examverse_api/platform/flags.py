@@ -30,3 +30,14 @@ async def is_enabled(session: AsyncSession, key: str, *, default: bool = False) 
 
 def clear_cache() -> None:
     _cache.clear()
+
+
+async def list_all(session: AsyncSession) -> list[FeatureFlag]:
+    return list((await session.execute(select(FeatureFlag).order_by(FeatureFlag.key).limit(200))).scalars().all())
+
+
+async def lock(session: AsyncSession, key: str) -> FeatureFlag | None:
+    """The flag row, locked for a change in the caller's transaction."""
+    return (
+        await session.execute(select(FeatureFlag).where(FeatureFlag.key == key).with_for_update())
+    ).scalar_one_or_none()

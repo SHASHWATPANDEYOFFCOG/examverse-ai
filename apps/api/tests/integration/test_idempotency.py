@@ -167,3 +167,23 @@ async def test_guardian_invite_replay_sends_one_invitation(
             {"u": minor.user_id},
         )
     assert invites == 1 and mails == 1
+
+
+async def test_retried_consent_withdrawal_records_one_withdrawal(make_client: Any, owner_engine: AsyncEngine) -> None:
+    acc = await adult(make_client)
+    key = _key()
+    body = {"purpose": "EMAIL_UPDATES"}
+    first = await acc.api.post("/api/v1/consent/withdraw", body, headers={"Idempotency-Key": key})
+    assert first.status_code == 200, first.text
+    again = await acc.api.post("/api/v1/consent/withdraw", body, headers={"Idempotency-Key": key})
+    assert again.status_code == 200 and again.json() == first.json()
+    assert again.headers.get("idempotency-replayed") == "true"
+    async with owner_engine.connect() as conn:
+        n = await conn.scalar(
+            text(
+                "SELECT count(*) FROM identity.consent_records "
+                "WHERE data_principal_user_id = :u AND purpose = 'EMAIL_UPDATES' AND action = 'WITHDRAW'"
+            ),
+            {"u": acc.user_id},
+        )
+    assert n == 1

@@ -204,14 +204,86 @@ async def test_only_guardian_role_can_open_invite(make_client: Any, minors_enabl
     assert (await minor.api.get(f"/api/v1/consent/guardian/{token}")).status_code == 403
 
 
-async def test_invite_bound_to_first_verified_guardian(make_client: Any, minors_enabled: None) -> None:
+async def test_invite_usable_only_by_the_invited_email(make_client: Any, minors_enabled: None) -> None:
+    """A forwarded or leaked invitation link is useless to any other guardian account (security review L1)."""
     minor = await _minor(make_client)
-    g1 = await adult(make_client, account_type="GUARDIAN")
-    g2 = await adult(make_client, account_type="GUARDIAN")
-    token = await _invite(minor, g1.email)
-    assert (await g1.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})).status_code == 200
-    r = await g2.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})
-    assert r.status_code == 403 and problem_code(r) == "invite_bound_to_other_account"
+    invited = await adult(make_client, account_type="GUARDIAN")
+    stranger = await adult(make_client, account_type="GUARDIAN")
+    token = await _invite(minor, invited.email)
+    info = await stranger.api.get(f"/api/v1/consent/guardian/{token}")
+    assert info.status_code == 403 and problem_code(info) == "invite_for_other_email"
+    r = await stranger.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})
+    assert r.status_code == 403 and problem_code(r) == "invite_for_other_email"
+    assert (
+        await invited.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})
+    ).status_code == 200
+    notice_id = (await invited.api.get(f"/api/v1/consent/guardian/{token}")).json()["data"]["notice"]["id"]
+    r = await stranger.api.post(
+        f"/api/v1/consent/guardian/{token}/decision",
+        {"notice_id": notice_id, "purposes": [{"purpose": "ACCOUNT", "grant": True}]},
+    )
+    assert r.status_code == 403 and problem_code(r) == "invite_for_other_email"
+
+
+async def _child_visible(guardian: Account, child_id: str) -> tuple[bool, bool]:
+    children = (await guardian.api.get("/api/v1/consent/guardian/children")).json()["data"]
+    records = (await guardian.api.get("/api/v1/consent/records")).json()["data"]
+    return (
+        any(c["child_user_id"] == child_id for c in children),
+        any(r["data_principal_user_id"] == child_id for r in records),
+    )
+
+
+async def test_failed_verification_links_nothing(
+    make_client: Any, minors_enabled: None, owner_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review M3: a failed verification must not bind the guardian account to the child."""
+    from examverse_api.identity import consent
+
+    async def failing(self: object, guardian_user: object, method: str, evidence: str | None) -> Any:
+        return consent.VerificationResult(passed=False, evidence_ref=None)
+
+    minor = await _minor(make_client)
+    guardian = await adult(make_client, account_type="GUARDIAN")
+    token = await _invite(minor, guardian.email)
+    monkeypatch.setattr(consent.DevStubVerifier, "verify", failing)
+    r = await guardian.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})
+    assert r.status_code == 200 and r.json()["data"] == {"outcome": "FAILED", "status": "VERIFYING"}
+    async with owner_engine.begin() as conn:
+        bound = (
+            await conn.execute(
+                text("SELECT guardian_user_id FROM identity.guardians WHERE child_user_id = :c"), {"c": minor.user_id}
+            )
+        ).scalar_one()
+    assert bound is None
+    assert await _child_visible(guardian, minor.user_id) == (False, False)
+
+
+async def test_refusing_guardian_loses_sight_of_the_child(make_client: Any, minors_enabled: None) -> None:
+    """Security review M3: after refusing, guardian A sees neither the child nor guardian B's later decisions."""
+    minor = await _minor(make_client)
+    a = await adult(make_client, account_type="GUARDIAN")
+    token = await _invite(minor, a.email)
+    notice_id = (await a.api.get(f"/api/v1/consent/guardian/{token}")).json()["data"]["notice"]["id"]
+    await a.api.post(f"/api/v1/consent/guardian/{token}/verify", {"method": "DEV_STUB"})
+    assert await _child_visible(a, minor.user_id) == (True, False)  # verified: may see whom they decide for
+    r = await a.api.post(
+        f"/api/v1/consent/guardian/{token}/decision",
+        {"notice_id": notice_id, "purposes": [{"purpose": "ACCOUNT", "grant": False}]},
+    )
+    assert r.json()["data"]["guardian_status"] == "REJECTED"
+    assert await _child_visible(a, minor.user_id) == (False, False)
+
+    b = await adult(make_client, account_type="GUARDIAN")
+    token_b = await _invite(minor, b.email)
+    await b.api.post(f"/api/v1/consent/guardian/{token_b}/verify", {"method": "DEV_STUB"})
+    r = await b.api.post(
+        f"/api/v1/consent/guardian/{token_b}/decision",
+        {"notice_id": notice_id, "purposes": [{"purpose": "ACCOUNT", "grant": True}]},
+    )
+    assert r.status_code == 200, r.text
+    assert await _child_visible(b, minor.user_id) == (True, True)
+    assert await _child_visible(a, minor.user_id) == (False, False)
 
 
 async def test_minor_cannot_register_as_guardian(client: Api, minors_enabled: None) -> None:
@@ -220,11 +292,8 @@ async def test_minor_cannot_register_as_guardian(client: Api, minors_enabled: No
 
 
 async def test_verification_unavailable_outside_dev() -> None:
-    from examverse_api.core.config import Settings
     from examverse_api.identity.consent import verifier_for
+    from tests.conftest import deployed_settings
 
-    assert verifier_for(Settings(environment="staging")) is None
-    assert (
-        verifier_for(Settings(environment="production", jwt_key_id="prod-1", allowed_origins=["https://x.example"]))
-        is None
-    )
+    assert verifier_for(deployed_settings("staging")) is None
+    assert verifier_for(deployed_settings("production")) is None

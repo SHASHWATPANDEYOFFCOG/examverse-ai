@@ -10,6 +10,7 @@ from fastapi import APIRouter, FastAPI
 
 from examverse_api.app_base import API_PREFIX, base_app
 from examverse_api.core.config import Settings, get_settings
+from examverse_api.health.router import diagnostics_router
 from examverse_api.health.router import router as health_router
 from examverse_api.identity.router_admin import router as admin_router
 from examverse_api.identity.router_auth import router as auth_router
@@ -27,12 +28,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = base_app(settings)
     v1 = APIRouter(prefix=API_PREFIX)
     v1.include_router(health_router)
+    v1.include_router(diagnostics_router)
     v1.include_router(auth_router)
     v1.include_router(users_router)
     v1.include_router(consent_router)
     v1.include_router(admin_router)
-    if settings.is_dev_like:
-        # Development/test only: the mailbox route does not exist in staging or production (tested).
+    if settings.is_dev_like and settings.enable_dev_routes:
+        # Development/test only, and only when asked for: the mailbox route does not exist in staging or
+        # production (settings refuse the flag there; tested).
         from examverse_api.dev.router import router as dev_router
 
         v1.include_router(dev_router)

@@ -1,10 +1,13 @@
 """Application settings. Every value comes from the environment (prefix EXAMVERSE_) or a local .env file.
 
-Secrets are SecretStr so they never appear in reprs or logs. Production-only guards live in `_check_production`.
+Secrets are SecretStr so they never appear in reprs or logs. Guards for deployed environments (staging and
+production) live in `_check_deployed`. EXAMVERSE_ENVIRONMENT has no default: a deploy that forgets it must fail to
+start, not quietly run as "development" with the dev mailbox and the stub guardian verifier switched on.
 """
 
 from __future__ import annotations
 
+import binascii
 from functools import lru_cache
 from typing import Literal, Self
 
@@ -18,7 +21,7 @@ ApiRole = Literal["api", "exam"]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="EXAMVERSE_", env_file=".env", extra="ignore")
 
-    environment: Environment = "development"
+    environment: Environment
     api_role: ApiRole = "api"
     debug: bool = False
 
@@ -64,29 +67,66 @@ class Settings(BaseSettings):
     # Scales every per-IP rate limit. Only the local end-to-end stack raises it (many accounts from one IP);
     # it must stay 1 outside development and test.
     rate_limit_multiplier: int = Field(default=1, ge=1, le=1000)
+    # Per signed-in user, across every authenticated endpoint (spec J1: limits per user, IP and endpoint). Generous
+    # for a person, tight for a script scraping through one account.
+    user_rate_limit: int = Field(default=600, ge=10)
+    user_rate_window_seconds: int = Field(default=300, ge=10)
+
+    # Development-only routes (the dev mailbox). A second, explicit opt-in on top of a dev-like environment.
+    enable_dev_routes: bool = False
 
     # Observability
     otel_exporter_otlp_endpoint: str | None = None
     service_name: str = "examverse-api"
 
     @model_validator(mode="after")
-    def _check_production(self) -> Self:
-        if self.environment == "production":
-            if self.debug:
-                raise ValueError("debug must be off in production")
-            if not self.cookie_secure:
-                raise ValueError("cookie_secure must be on in production")
-            if any(o.startswith("http://") for o in self.allowed_origins):
-                raise ValueError("production origins must be https")
-            if self.jwt_key_id.startswith("dev"):
-                raise ValueError("production must not use a development signing key id")
-        if not self.is_dev_like and self.rate_limit_multiplier != 1:
-            raise ValueError("rate_limit_multiplier must be 1 outside development and test")
+    def _check_deployed(self) -> Self:
+        if not self.is_dev_like:
+            problems = _deployed_problems(self)
+            if problems:
+                raise ValueError(f"{self.environment} settings refused: " + "; ".join(problems))
         return self
 
     @property
     def is_dev_like(self) -> bool:
         return self.environment in ("development", "test")
+
+
+def _key_bytes(secret: SecretStr) -> int:
+    from examverse_api.core.crypto import b64url_decode
+
+    try:
+        return len(b64url_decode(secret.get_secret_value()))
+    except (binascii.Error, ValueError):
+        return 0
+
+
+def _deployed_problems(s: Settings) -> list[str]:
+    """Everything that must hold in staging and production. Each message names the setting, never its value."""
+    out: list[str] = []
+    if s.debug:
+        out.append("debug must be off")
+    if not s.cookie_secure:
+        out.append("cookie_secure must be on")
+    if any(not o.startswith("https://") for o in s.allowed_origins):
+        out.append("allowed_origins must be https")
+    if not s.public_base_url.startswith("https://"):
+        out.append("public_base_url must be https (it is used in emailed links)")
+    if s.jwt_key_id.startswith("dev"):
+        out.append("must not use a development signing key id")
+    if s.valkey_url is None:
+        out.append("valkey_url is required (in-process rate limits multiply by the number of workers)")
+    if s.breached_password_check == "off":  # noqa: S105 - a mode name
+        out.append("breached_password_check must be on")
+    if _key_bytes(s.hmac_key) != 32:
+        out.append("hmac_key must be 32 bytes, base64url")
+    if _key_bytes(s.data_encryption_key) != 32:
+        out.append("data_encryption_key must be 32 bytes, base64url")
+    if s.rate_limit_multiplier != 1:
+        out.append("rate_limit_multiplier must be 1")
+    if s.enable_dev_routes:
+        out.append("enable_dev_routes is for development and test only")
+    return out
 
 
 @lru_cache(maxsize=1)

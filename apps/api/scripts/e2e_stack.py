@@ -54,6 +54,7 @@ def _configure(app_url: str) -> None:
             "EXAMVERSE_ALLOWED_ORIGINS": f'["{WEB_ORIGIN}"]',
             "EXAMVERSE_COOKIE_SECURE": "true",  # Chromium accepts Secure / __Host- cookies on http://localhost
             "EXAMVERSE_RATE_LIMIT_MULTIPLIER": "100",  # many accounts from one IP across three viewports
+            "EXAMVERSE_ENABLE_DEV_ROUTES": "true",  # the tests read emailed links from the dev mailbox
         }
     )
     os.environ.pop("EXAMVERSE_VALKEY_URL", None)

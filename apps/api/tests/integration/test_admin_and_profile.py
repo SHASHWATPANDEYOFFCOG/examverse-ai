@@ -9,7 +9,7 @@ import pyotp
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.conftest import adult, login, problem_code, staff
+from tests.conftest import admin_post, adult, login, problem_code, staff
 
 pytestmark = pytest.mark.integration
 
@@ -18,15 +18,15 @@ async def test_admin_cannot_grant_admin_or_super_admin(make_client: Any, owner_e
     ad = await staff(make_client, owner_engine, "ADMIN")
     target = await adult(make_client)
     for role in ("ADMIN", "SUPER_ADMIN"):
-        r = await ad.api.post(f"/api/v1/admin/users/{target.user_id}/roles", {"role": role, "action": "GRANT"})
+        r = await admin_post(ad, target.user_id, "roles", {"role": role, "action": "GRANT"})
         assert r.status_code == 403 and problem_code(r) == "forbidden", role
-    r = await ad.api.post(f"/api/v1/admin/users/{target.user_id}/roles", {"role": "CONTENT_MANAGER", "action": "GRANT"})
+    r = await admin_post(ad, target.user_id, "roles", {"role": "CONTENT_MANAGER", "action": "GRANT"})
     assert r.status_code == 200 and "CONTENT_MANAGER" in r.json()["data"]["roles"]
 
 
 async def test_nobody_changes_own_roles(make_client: Any, owner_engine: AsyncEngine) -> None:
     sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
-    r = await sa.api.post(f"/api/v1/admin/users/{sa.user_id}/roles", {"role": "SUPER_ADMIN", "action": "REVOKE"})
+    r = await admin_post(sa, sa.user_id, "roles", {"role": "SUPER_ADMIN", "action": "REVOKE"})
     assert r.status_code == 403 and problem_code(r) == "cannot_change_own_roles"
 
 
@@ -34,9 +34,9 @@ async def test_admin_cannot_suspend_admin_but_super_admin_can(make_client: Any, 
     ad1 = await staff(make_client, owner_engine, "ADMIN")
     ad2 = await staff(make_client, owner_engine, "ADMIN")
     sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
-    r = await ad1.api.post(f"/api/v1/admin/users/{ad2.user_id}/suspend", {"reason": "testing rules"})
+    r = await admin_post(ad1, ad2.user_id, "suspend", {"reason": "testing rules"})
     assert r.status_code == 403
-    r = await sa.api.post(f"/api/v1/admin/users/{ad2.user_id}/suspend", {"reason": "testing rules"})
+    r = await admin_post(sa, ad2.user_id, "suspend", {"reason": "testing rules"})
     assert r.status_code == 200 and r.json()["data"]["account_state"] == "SUSPENDED"
     assert (await ad2.api.get("/api/v1/admin/users")).status_code == 401
     r = await login(make_client(), ad2.email)
@@ -46,7 +46,7 @@ async def test_admin_cannot_suspend_admin_but_super_admin_can(make_client: Any, 
 async def test_student_suspension_by_admin(make_client: Any, owner_engine: AsyncEngine) -> None:
     ad = await staff(make_client, owner_engine, "ADMIN")
     st = await adult(make_client)
-    r = await ad.api.post(f"/api/v1/admin/users/{st.user_id}/suspend", {"reason": "abuse report"})
+    r = await admin_post(ad, st.user_id, "suspend", {"reason": "abuse report"})
     assert r.status_code == 200
     assert (await st.api.get("/api/v1/users/me")).status_code == 401
     r = await ad.api.get("/api/v1/audit", params={"entity_id": st.user_id})
@@ -67,9 +67,7 @@ async def test_minor_cannot_receive_staff_role(make_client: Any, owner_engine: A
             ),
             {"d": date(date.today().year - 15, 1, 1), "i": target.user_id},
         )
-    r = await sa.api.post(
-        f"/api/v1/admin/users/{target.user_id}/roles", {"role": "QUESTION_REVIEWER", "action": "GRANT"}
-    )
+    r = await admin_post(sa, target.user_id, "roles", {"role": "QUESTION_REVIEWER", "action": "GRANT"})
     assert r.status_code == 422 and problem_code(r) == "staff_must_be_adult"
 
 
@@ -109,7 +107,18 @@ async def test_admin_user_listing_has_minimal_fields(make_client: Any, owner_eng
     r = await ad.api.get("/api/v1/admin/users", params={"email": st.email})
     data = r.json()["data"]
     assert len(data) == 1 and data[0]["id"] == st.user_id
-    assert set(data[0]) == {"id", "email", "display_name", "account_state", "age_band", "roles", "created_at"}
+    # Account metadata only: no date of birth, phone or consent detail.
+    assert set(data[0]) == {
+        "id",
+        "email",
+        "display_name",
+        "account_state",
+        "age_band",
+        "roles",
+        "created_at",
+        "version",
+        "totp_enabled",
+    }
 
 
 async def test_totp_login_requires_code_and_blocks_replay(make_client: Any, owner_engine: AsyncEngine) -> None:
@@ -190,3 +199,59 @@ async def test_privacy_request_due_dates(make_client: Any) -> None:
     assert 29 <= days <= 30 and d["status"] == "RECEIVED"
     r = await acc.api.post("/api/v1/consent/withdraw", {"purpose": "EMAIL_UPDATES"})
     assert r.status_code == 200 and r.json()["data"]["purpose"] == "EMAIL_UPDATES"
+
+
+async def test_admin_cannot_touch_a_super_admin_account(make_client: Any, owner_engine: AsyncEngine) -> None:
+    """Security review M5: changing any role of a SUPER_ADMIN (and so signing them out) needs a SUPER_ADMIN."""
+    ad = await staff(make_client, owner_engine, "ADMIN")
+    sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
+    for action in ("GRANT", "REVOKE"):
+        r = await admin_post(ad, sa.user_id, "roles", {"role": "QUESTION_REVIEWER", "action": action})
+        assert r.status_code == 403 and problem_code(r) == "forbidden", action
+    r = await admin_post(ad, sa.user_id, "totp-reset", {"reason": "lost phone"})
+    assert r.status_code == 403 and problem_code(r) == "forbidden"
+    assert (await sa.api.get("/api/v1/admin/users")).status_code == 200  # still signed in
+
+
+async def test_admin_changes_need_password_and_current_version(make_client: Any, owner_engine: AsyncEngine) -> None:
+    ad = await staff(make_client, owner_engine, "ADMIN")
+    st = await adult(make_client)
+    version = (await ad.api.get("/api/v1/admin/users", params={"id": st.user_id})).json()["data"][0]["version"]
+    url = f"/api/v1/admin/users/{st.user_id}/roles"
+    body = {"role": "QUESTION_REVIEWER", "action": "GRANT", "version": version}
+    r = await ad.api.post(url, {**body, "password": "not my password"})
+    assert r.status_code == 403 and problem_code(r) == "reauth_failed"
+    r = await ad.api.post(url, {**body, "password": ad.password})
+    assert r.status_code == 200 and r.json()["data"]["version"] == version + 1
+    r = await ad.api.post(url, {**body, "password": ad.password, "action": "REVOKE"})  # based on the old version
+    assert r.status_code == 409 and problem_code(r) == "version_conflict"
+    r = await ad.api.post(
+        f"/api/v1/admin/users/{st.user_id}/suspend", {"reason": "x" * 5, "version": version, "password": ad.password}
+    )
+    assert r.status_code == 409 and problem_code(r) == "version_conflict"
+
+
+async def test_totp_setup_needs_the_password(make_client: Any) -> None:
+    """Security review M4: a borrowed signed-in session cannot enrol an attacker's authenticator."""
+    acc = await adult(make_client)
+    r = await acc.api.post("/api/v1/auth/totp/setup", {"password": "not my password"})
+    assert r.status_code == 403 and problem_code(r) == "reauth_failed"
+    r = await acc.api.post("/api/v1/auth/totp/setup", {})
+    assert r.status_code == 422
+
+
+async def test_admin_resets_a_lost_authenticator(make_client: Any, owner_engine: AsyncEngine) -> None:
+    from tests.conftest import enrol_totp
+
+    ad = await staff(make_client, owner_engine, "ADMIN")
+    st = await adult(make_client)
+    await enrol_totp(st)
+    r = await admin_post(ad, st.user_id, "totp-reset", {"reason": "lost phone, identity checked"})
+    assert r.status_code == 200 and r.json()["data"]["totp_enabled"] is False
+    assert (await st.api.get("/api/v1/users/me")).status_code == 401  # signed out everywhere
+    r = await login(make_client(), st.email)
+    assert r.status_code == 200 and r.json()["data"]["requires_totp"] is False
+    r = await admin_post(ad, st.user_id, "totp-reset", {"reason": "again"})
+    assert r.status_code == 409 and problem_code(r) == "totp_not_enabled"
+    audit_rows = (await ad.api.get("/api/v1/audit", params={"entity_id": st.user_id})).json()["data"]
+    assert "admin.totp_reset" in [row["action"] for row in audit_rows]
