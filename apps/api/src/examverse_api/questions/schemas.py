@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from examverse_api.questions.models import QuestionAsset
+from examverse_api.questions.sanitise import clean_table_html
 from examverse_api.questions.scoring import Result
 
 
@@ -42,7 +43,7 @@ class PublicAsset(BaseModel):
     kind: str
     alt_text_en: str
     alt_text_hi: str | None
-    table_html: str | None  # sanitised on write (allow-list); images are served by id
+    table_html: str | None  # allow-list sanitised on write and again here, on every read
     width_px: int | None
     height_px: int | None
 
@@ -53,7 +54,7 @@ class PublicAsset(BaseModel):
             kind=a.kind,
             alt_text_en=a.alt_text_en,
             alt_text_hi=a.alt_text_hi,
-            table_html=a.table_html,
+            table_html=clean_table_html(a.table_html) if a.table_html is not None else None,
             width_px=a.width_px,
             height_px=a.height_px,
         )

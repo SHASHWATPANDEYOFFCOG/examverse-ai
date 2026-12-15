@@ -69,6 +69,39 @@ const DSR_STATUS: Record<string, string> = {
   REJECTED: "Declined",
 };
 
+// Origin labels (spec G: label origin everywhere). AI content is never called official.
+const ORIGIN: Record<string, string> = {
+  OFFICIAL_PYQ: "Official previous-year question",
+  LICENSED: "Licensed content",
+  EXPERT_VERIFIED: "Expert-verified",
+  AI_GENERATED: "AI-generated, reviewed by a person",
+  PRIVATE_UPLOAD: "Your private upload",
+};
+
+const QUESTION_TYPE: Record<string, string> = {
+  MCQ: "Single correct answer",
+  MSQ: "One or more correct answers",
+  NAT: "Numerical answer",
+  ASSERTION_REASON: "Assertion and reason",
+  MATCH: "Match the columns",
+  MATRIX_MATCH: "Matrix match",
+  FILL_BLANK: "Fill in the blanks",
+  TRUE_FALSE: "True or false",
+  DESCRIPTIVE: "Written answer",
+  CODING: "Programming",
+  PASSAGE_SET_ITEM: "Passage-based",
+  CASE_STUDY_ITEM: "Case study",
+};
+
+const SOURCE_KIND: Record<string, string> = {
+  EXAM_AUTHORITY: "Exam authority",
+  PUBLISHER_BOOK: "Publisher",
+  OPEN_LICENSED: "Openly licensed",
+  PUBLIC_DOMAIN: "Public domain",
+  EXAMVERSE_ORIGINAL: "ExamVerse original",
+  OTHER: "Other source",
+};
+
 function readable(code: string): string {
   const words = code.replaceAll("_", " ").toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -84,3 +117,6 @@ export const purposeLabel = lookup(PURPOSE);
 export const consentMethodLabel = lookup(CONSENT_METHOD);
 export const requestTypeLabel = lookup(DSR_TYPE);
 export const requestStatusLabel = lookup(DSR_STATUS);
+export const originLabel = lookup(ORIGIN);
+export const questionTypeLabel = lookup(QUESTION_TYPE);
+export const sourceKindLabel = lookup(SOURCE_KIND);

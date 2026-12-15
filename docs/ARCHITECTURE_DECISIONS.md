@@ -492,3 +492,33 @@ takedown hiding content, evidence and transition rules, spec/option/key validati
 lifecycle and tags, and coverage counts. The role-by-route matrix (`test_authorization.py`) covers every admin
 route. Mutation-checked on 16 Dec 2026: removing the own-work check, the publish rights check or the CM limit on
 rights moves each fails at least one test.
+
+## ADR-042 Question rendering: restricted Markdown, MathML-only KaTeX, tables cleaned twice
+**Status:** Accepted (M2)
+**Context.** Question text comes from official papers, licensed books and staff typing, and later from OCR (M4).
+All of it is untrusted, and it must render math, tables, Hindi and code safely in server components.
+**Decision.**
+1. **Restricted Markdown, our own parser** (`components/question/rich-text.tsx`, about 150 lines, no dependency).
+   It handles paragraphs with single line breaks kept, lists, bold, italic, inline code, fenced code, and inline
+   and display math. It has no raw HTML, links or images: everything except math is a React text node. A
+   general Markdown library would bring HTML and link handling we would then have to switch off.
+2. **KaTeX 0.19.1 with `output: "mathml"`, `trust: false`, `maxExpand: 500`, `maxSize: 20`, `throwOnError: true`.**
+   MathML needs no KaTeX fonts or CSS (smaller pages) and is read by screen readers. A formula KaTeX cannot parse
+   is shown as its source in a labelled `<code>`, never dropped. Untrusted commands (`\href`, `\htmlData`,
+   `\includegraphics`) render as inert text.
+3. **Tables** (`TABLE_HTML` assets) are cleaned with nh3 0.3.8 to a table-only allow-list (structure; b, i, sub,
+   sup, br, p; colspan, rowspan and scope with bounded values) when written, and again on every public read. A row
+   that bypassed the API is still cleaned. They are rendered in a labelled, keyboard-scrollable region, styled with
+   tokens because the clean markup carries no classes.
+4. **Assets belong to the question, not a version.** Adding or removing one is therefore a content change: it is
+   refused on a PUBLISHED question and sends the question back for review.
+5. **Images move to M3.** Uploads need the document upload-safety pipeline (magic bytes, size and dimension
+   limits, ClamAV). Until it exists no image can enter the bank; an image asset row shows its alt text as a
+   figure caption.
+6. **Answer specs are parsed with zod on the client** (`lib/question-spec.ts`, mirroring ADR-039). An unknown or
+   malformed spec shows "cannot be displayed" rather than guessing. Origin labels are always visible, and AI
+   content is labelled "AI-generated, reviewed by a person", never official.
+**Tests.** `rich-text.test.tsx` (MathML, refused commands, parse-error fallback, expansion limit, no HTML, links or
+images, Hindi `lang`), `question-view.test.tsx` (every question type, passage, starter code, origin and demo labels,
+translation fallback, tables, attribution, unknown spec), `test_table_sanitiser.py` (hostile markup, refusals,
+idempotent read cleaning), and table assets in `test_admin_content_api.py`.

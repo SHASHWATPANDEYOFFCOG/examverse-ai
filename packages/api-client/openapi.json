@@ -66,6 +66,86 @@
         "title": "AdminUserOut",
         "type": "object"
       },
+      "AssetOut": {
+        "properties": {
+          "alt_text_en": {
+            "title": "Alt Text En",
+            "type": "string"
+          },
+          "alt_text_hi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text Hi"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "table_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Html"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "table_html",
+          "alt_text_en",
+          "alt_text_hi",
+          "source_id",
+          "sort_order"
+        ],
+        "title": "AssetOut",
+        "type": "object"
+      },
+      "AssetRemoveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "AssetRemoveIn",
+        "type": "object"
+      },
       "AuditOut": {
         "properties": {
           "action": {
@@ -4136,6 +4216,13 @@
       },
       "QuestionDetail": {
         "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetOut"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
           "current": {
             "anyOf": [
               {
@@ -4351,7 +4438,8 @@
           "updated_at",
           "current",
           "links",
-          "topics"
+          "topics",
+          "assets"
         ],
         "title": "QuestionDetail",
         "type": "object"
@@ -6121,6 +6209,64 @@
         "title": "SyllabusOut",
         "type": "object"
       },
+      "TableAssetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "alt_text_en": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Alt Text En",
+            "type": "string"
+          },
+          "alt_text_hi": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text Hi"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "table_html": {
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Table Html",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "table_html",
+          "alt_text_en"
+        ],
+        "title": "TableAssetIn",
+        "type": "object"
+      },
       "TokenIn": {
         "additionalProperties": false,
         "properties": {
@@ -7782,6 +7928,69 @@
         ]
       }
     },
+    "/api/v1/admin/questions/{question_id}/assets/{asset_id}/delete": {
+      "post": {
+        "operationId": "remove_asset_api_v1_admin_questions__question_id__assets__asset_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetRemoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Asset",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
     "/api/v1/admin/questions/{question_id}/publish": {
       "post": {
         "operationId": "publish_api_v1_admin_questions__question_id__publish_post",
@@ -7990,6 +8199,60 @@
           }
         },
         "summary": "Submit",
+        "tags": [
+          "admin-questions"
+        ]
+      }
+    },
+    "/api/v1/admin/questions/{question_id}/tables": {
+      "post": {
+        "description": "Attach a table. The HTML is cleaned to an allow-list (questions/sanitise.py); the question returns to DRAFT.\nImage assets arrive with the upload pipeline (M3).",
+        "operationId": "add_table_api_v1_admin_questions__question_id__tables_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableAssetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Created_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Table",
         "tags": [
           "admin-questions"
         ]

@@ -311,6 +311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/questions/{question_id}/assets/{asset_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Asset */
+        post: operations["remove_asset_api_v1_admin_questions__question_id__assets__asset_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/questions/{question_id}/publish": {
         parameters: {
             query?: never;
@@ -376,6 +393,27 @@ export interface paths {
         put?: never;
         /** Submit */
         post: operations["submit_api_v1_admin_questions__question_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions/{question_id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Table
+         * @description Attach a table. The HTML is cleaned to an allow-list (questions/sanitise.py); the question returns to DRAFT.
+         *     Image assets arrive with the upload pipeline (M3).
+         */
+        post: operations["add_table_api_v1_admin_questions__question_id__tables_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1333,6 +1371,31 @@ export interface components {
             roles: string[];
             /** Totp Enabled */
             totp_enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /** AssetOut */
+        AssetOut: {
+            /** Alt Text En */
+            alt_text_en: string;
+            /** Alt Text Hi */
+            alt_text_hi: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Source Id */
+            source_id: string | null;
+            /** Table Html */
+            table_html: string | null;
+        };
+        /** AssetRemoveIn */
+        AssetRemoveIn: {
             /** Version */
             version: number;
         };
@@ -2814,6 +2877,8 @@ export interface components {
         };
         /** QuestionDetail */
         QuestionDetail: {
+            /** Assets */
+            assets: components["schemas"]["AssetOut"][];
             current: components["schemas"]["VersionOut"] | null;
             /** Current Version Id */
             current_version_id: string | null;
@@ -3336,6 +3401,24 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TableAssetIn */
+        TableAssetIn: {
+            /** Alt Text En */
+            alt_text_en: string;
+            /** Alt Text Hi */
+            alt_text_hi?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Source Id */
+            source_id?: string | null;
+            /** Table Html */
+            table_html: string;
+            /** Version */
+            version: number;
         };
         /** TokenIn */
         TokenIn: {
@@ -4203,6 +4286,42 @@ export interface operations {
             };
         };
     };
+    remove_asset_api_v1_admin_questions__question_id__assets__asset_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetRemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     publish_api_v1_admin_questions__question_id__publish_post: {
         parameters: {
             query?: never;
@@ -4325,6 +4444,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Created_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_table_api_v1_admin_questions__question_id__tables_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableAssetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -36,6 +36,7 @@ from examverse_api.questions.models import (
     PublicationStatus,
     Question,
     QuestionAnswer,
+    QuestionAsset,
     QuestionLanguage,
     QuestionOption,
     QuestionSourceLink,
@@ -171,10 +172,21 @@ class QuestionSummary(BaseModel):
     updated_at: datetime
 
 
+class AssetOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    table_html: str | None
+    alt_text_en: str
+    alt_text_hi: str | None
+    source_id: uuid.UUID | None
+    sort_order: int
+
+
 class QuestionDetail(QuestionSummary):
     current: VersionOut | None
     links: list[LinkOut]
     topics: list[TopicOut]
+    assets: list[AssetOut]
 
 
 def _summary(q: Question) -> QuestionSummary:
@@ -225,11 +237,17 @@ async def _version_out(db: AsyncSession, version_id: uuid.UUID | None) -> Versio
 async def _detail(db: AsyncSession, q: Question) -> QuestionDetail:
     links = (await db.execute(select(QuestionSourceLink).where(QuestionSourceLink.question_id == q.id))).scalars()
     topics = (await db.execute(select(QuestionTopic).where(QuestionTopic.question_id == q.id))).scalars()
+    assets = (
+        await db.execute(
+            select(QuestionAsset).where(QuestionAsset.question_id == q.id).order_by(QuestionAsset.sort_order)
+        )
+    ).scalars()
     return QuestionDetail(
         **_summary(q).model_dump(),
         current=await _version_out(db, q.current_version_id),
         links=[LinkOut.model_validate(link, from_attributes=True) for link in links],
         topics=[TopicOut.model_validate(tp, from_attributes=True) for tp in topics],
+        assets=[AssetOut.model_validate(a, from_attributes=True) for a in assets],
     )
 
 
@@ -312,6 +330,46 @@ async def set_topics(question_id: uuid.UUID, data: TopicsIn, principal: Taggers,
         entity_type="question",
         entity_id=question.id,
         after={"topics": [tp.model_dump(mode="json") for tp in data.topics]},
+    )
+    await db.commit()
+    return ok(Created(id=question.id, version=question.version))
+
+
+class AssetRemoveIn(_In):
+    version: int
+
+
+@router.post("/admin/questions/{question_id}/tables", status_code=201, response_model=Envelope[Created])
+async def add_table(question_id: uuid.UUID, data: service.TableAssetIn, principal: Authors, db: SessionDep) -> Any:
+    """Attach a table. The HTML is cleaned to an allow-list (questions/sanitise.py); the question returns to DRAFT.
+    Image assets arrive with the upload pipeline (M3)."""
+    question = await service.get(db, question_id)
+    asset = await service.add_table(db, principal.user_id, question, data)
+    await audit.record(
+        db,
+        actor=principal.actor(),
+        action="questions.asset_add",
+        entity_type="question",
+        entity_id=question.id,
+        after={"asset_id": str(asset.id), "kind": asset.kind, "publication_status": question.publication_status},
+    )
+    await db.commit()
+    return ok(Created(id=asset.id, version=question.version))
+
+
+@router.post("/admin/questions/{question_id}/assets/{asset_id}/delete", response_model=Envelope[Created])
+async def remove_asset(
+    question_id: uuid.UUID, asset_id: uuid.UUID, data: AssetRemoveIn, principal: Authors, db: SessionDep
+) -> Any:
+    question = await service.get(db, question_id)
+    await service.remove_asset(db, question, asset_id, data.version)
+    await audit.record(
+        db,
+        actor=principal.actor(),
+        action="questions.asset_remove",
+        entity_type="question",
+        entity_id=question.id,
+        after={"asset_id": str(asset_id), "publication_status": question.publication_status},
     )
     await db.commit()
     return ok(Created(id=question.id, version=question.version))

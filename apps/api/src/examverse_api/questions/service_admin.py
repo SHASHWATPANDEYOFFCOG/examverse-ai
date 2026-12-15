@@ -33,6 +33,7 @@ from examverse_api.questions.models import (
     PublicationStatus,
     Question,
     QuestionAnswer,
+    QuestionAsset,
     QuestionLanguage,
     QuestionOption,
     QuestionPassage,
@@ -41,6 +42,7 @@ from examverse_api.questions.models import (
     QuestionVersion,
     Visibility,
 )
+from examverse_api.questions.sanitise import MAX_TABLE_HTML, InvalidTable, sanitise_table_html
 from examverse_api.questions.validation import KEY, SPEC, SpecMismatch, parse_key, parse_spec
 from examverse_api.rights import service_admin as rights
 from examverse_api.syllabus import service as syllabus
@@ -104,6 +106,15 @@ class QuestionIn(MetaIn):
 class QuestionPatch(MetaIn):
     version: int
     content: ContentIn | None = None  # None: metadata only, no new version
+
+
+class TableAssetIn(_In):
+    version: int
+    table_html: Annotated[str, Field(min_length=1, max_length=MAX_TABLE_HTML)]
+    alt_text_en: Annotated[str, Field(min_length=1, max_length=1000)]
+    alt_text_hi: Annotated[str, Field(min_length=1, max_length=1000)] | None = None
+    source_id: uuid.UUID | None = None
+    sort_order: int = 0
 
 
 class LinkIn(_In):
@@ -353,6 +364,50 @@ async def replace_topics(db: AsyncSession, question: Question, topics: list[Topi
     )
     bump(question)
     await flush_or_conflict(db, "Each node may be tagged once.")
+
+
+def _content_changed(question: Question) -> None:
+    """Assets hang off the question, not a version, so changing one is a content change: never on a published
+    question, and it sends the question back for review."""
+    if question.publication_status == PublicationStatus.PUBLISHED:
+        raise Problem(409, "withdraw_first", "Withdraw the published question before changing it.")
+    question.publication_status = PublicationStatus.DRAFT
+    question.verification_status = "UNVERIFIED"
+    bump(question)
+
+
+async def add_table(db: AsyncSession, author: uuid.UUID, question: Question, data: TableAssetIn) -> QuestionAsset:
+    check_version(question, data.version)
+    try:
+        html = sanitise_table_html(data.table_html)
+    except InvalidTable as exc:
+        raise Problem(422, "invalid_table", str(exc)) from None
+    if data.source_id is not None:
+        await rights.require_sources(db, {data.source_id}, demo=question.is_demo)
+    _content_changed(question)
+    asset = QuestionAsset(
+        question_id=question.id,
+        kind="TABLE_HTML",
+        table_html=html,
+        alt_text_en=data.alt_text_en,
+        alt_text_hi=data.alt_text_hi,
+        source_id=data.source_id,
+        sort_order=data.sort_order,
+        created_by=author,
+    )
+    db.add(asset)
+    await flush_or_conflict(db, "The table could not be saved.")
+    return asset
+
+
+async def remove_asset(db: AsyncSession, question: Question, asset_id: uuid.UUID, version: int) -> None:
+    check_version(question, version)
+    asset = await db.get(QuestionAsset, asset_id)
+    if asset is None or asset.question_id != question.id:
+        raise Problem(404, "not_found", "No such asset on this question.")
+    _content_changed(question)
+    await db.delete(asset)
+    await flush_or_conflict(db, "The asset could not be removed.")
 
 
 ALLOWED_FROM: dict[str, set[str]] = {

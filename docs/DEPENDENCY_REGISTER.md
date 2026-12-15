@@ -41,7 +41,7 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | zod | 4.6.7 | MIT | PASS | |
 | @hookform/resolvers | 7.0.13 | MIT | PASS | Installed version (7.0.16 is younger than the 2-day `minimumReleaseAge`) |
 | recharts | 3.11.3 | MIT | PASS | Needs `react-is` peer |
-| katex | 0.19.1 | MIT | PASS | `trust: false`, MathML output |
+| katex | 0.19.1 | MIT | PASS (rechecked 16 Dec 2026: npm registry, OSV, github.com/KaTeX/KaTeX not archived) | Installed in M2 for server-side math rendering. `trust: false`, MathML output, `maxExpand`/`maxSize` limits. All six OSV advisories were fixed by 0.18.2. Only dependency: commander 15.1.0 (MIT) |
 | motion | 15.0.2 | MIT | PASS | Confirmed current name of Framer Motion (same repo) |
 | serwist + **@serwist/turbopack** | 9.6.0 | MIT | PASS (rechecked 15 Dec 2026, npm + OSV: no advisories) | Installed in M1 (dev dependencies: the worker is built at `next build`). Turbopack integration **proven** by the M1 spike (ADR-031, risk R7 closed). Pulls @serwist/build, /window, /utils (MIT), @swc/core 1.16.13 (Apache-2.0), kolorist (MIT), semver (ISC), browserslist (MIT), idb (ISC) |
 | esbuild | 0.28.2 | MIT | PASS (checked 15 Dec 2026, OSV: none) | Peer of @serwist/turbopack; bundles the service worker at build time. Its install script is denied (`allowBuilds`, pnpm-workspace.yaml): the platform binary comes as an optional package, and it was verified to work without the script, as was @swc/core |
@@ -115,7 +115,7 @@ The npm licence gate is `pnpm licence-scan` (not `pnpm licences`, which pnpm res
 | httpx / tenacity | 0.29.0 / 9.2.1 | BSD-3 / Apache-2.0 | PASS | |
 | puremagic | 2.3.0 | MIT | PASS | Magic-byte detection (no libmagic) |
 | aioclamd | 1.1.0 | MIT | PASS | ClamAV client; `clamd`/`pyclamd` are LGPL and abandoned — not used |
-| nh3 | 0.3.8 | MIT | PASS | HTML sanitiser; `bleach` is archived — NOT RECOMMENDED |
+| nh3 | 0.3.8 | MIT | PASS (rechecked 16 Dec 2026: PyPI, GitHub LICENSE, OSV for nh3 and ammonia) | Installed in M2 to sanitise `TABLE_HTML` on write with a table-only allow-list. The 0.3.8 wheel bundles ammonia 4.2.5 (MIT/Apache-2.0), newer than every ammonia fix including RUSTSEC-2026-0533 (SVG/MathML mutation XSS, fixed in 4.2.5) and RUSTSEC-2026-0373 (CSS url, fixed in 4.2.4); our allow-list admits no SVG, MathML or style anyway. `bleach` is archived — NOT RECOMMENDED |
 | uuid-utils | 1.3.0 | BSD-3 | PASS | UUIDv7 on Python 3.13 |
 | aioboto3 / boto3 | — | Apache-2.0 | **To check in M1** | S3 client; not in the 14 Dec check |
 | import-linter | — | BSD-2 (to verify) | **To check in M1** | Module boundary contracts |

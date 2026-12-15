@@ -114,6 +114,7 @@ def _concrete(path: str) -> str:
         .replace("{source_id}", str(uuid.uuid4()))
         .replace("{node_type}", "TOPIC")
         .replace("{node_id}", str(uuid.uuid4()))
+        .replace("{asset_id}", str(uuid.uuid4()))
     )
 
 
@@ -333,6 +334,8 @@ EXPECTED_ROLES: dict[tuple[str, str], frozenset[str] | None] = {
             ("POST", "/api/v1/admin/questions"),
             ("PATCH", "/api/v1/admin/questions/{question_id}"),
             ("PUT", "/api/v1/admin/questions/{question_id}/sources"),
+            ("POST", "/api/v1/admin/questions/{question_id}/tables"),
+            ("POST", "/api/v1/admin/questions/{question_id}/assets/{asset_id}/delete"),
             ("POST", "/api/v1/admin/questions/{question_id}/submit"),
         ],
         CONTENT_AUTHORS,

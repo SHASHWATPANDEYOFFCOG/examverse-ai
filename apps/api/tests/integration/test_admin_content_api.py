@@ -453,3 +453,68 @@ async def test_coverage_counts_only_verified_questions(team: Team, client: Api) 
     _data(edited)
     result = _data(await team.cm.api.post("/api/v1/admin/coverage/recompute", {"exam_id": exam_id}))
     assert result["by_status"] == {"PARTIALLY_AVAILABLE": 1}
+
+
+async def test_tables_are_cleaned_and_count_as_content_changes(
+    team: Team, client: Api, owner_engine: AsyncEngine
+) -> None:
+    exam_id, _, paper_id = await _exam(team.cm.api)
+    source = await _source(team.cm.api)
+    await _clear(team.cm, team.admin, source["id"])
+    qid = _data(await team.cm.api.post("/api/v1/admin/questions", _question(exam_id, paper_id)), 201)["id"]
+    links = [{"source_id": source["id"], "contribution": "STEM"}]
+    _data(
+        await team.cm.api.put(
+            f"/api/v1/admin/questions/{qid}/sources", {"version": await _version(team.cm.api, qid), "links": links}
+        )
+    )
+    table = {
+        "table_html": (
+            '<table onclick="x"><tr><th scope="col">Gas</th></tr>'
+            "<tr><td>H<sub>2</sub><script>1</script></td></tr></table>"
+        ),
+        "alt_text_en": "Table of gases",
+    }
+    r = await team.cm.api.post(
+        f"/api/v1/admin/questions/{qid}/tables",
+        {"version": await _version(team.cm.api, qid), "table_html": "hi", "alt_text_en": "x"},
+    )
+    assert r.status_code == 422 and problem_code(r) == "invalid_table"
+    _data(
+        await team.cm.api.post(
+            f"/api/v1/admin/questions/{qid}/tables", {"version": await _version(team.cm.api, qid), **table}
+        ),
+        201,
+    )
+    for actor, action in ((team.cm, "submit"), (team.qr, "approve"), (team.admin, "publish")):
+        _data(await _act(actor.api, qid, action))
+    public = _data(await client.get(f"/api/v1/questions/{qid}"))
+    assert public["assets"][0]["table_html"] == (
+        '<table><tbody><tr><th scope="col">Gas</th></tr><tr><td>H<sub>2</sub></td></tr></tbody></table>'
+    )
+
+    # A published question's tables cannot change without a withdrawal (they are not versioned).
+    r = await team.cm.api.post(
+        f"/api/v1/admin/questions/{qid}/tables", {"version": await _version(team.cm.api, qid), **table}
+    )
+    assert r.status_code == 409 and problem_code(r) == "withdraw_first"
+
+    # A row that reached the database without cleaning is still cleaned when shown.
+    async with owner_engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE questions.question_assets SET table_html = :h WHERE question_id = :q"),
+            {"h": '<table><tr><td><img src=x onerror="alert(1)">1</td></tr></table>', "q": uuid.UUID(qid)},
+        )
+    public = _data(await client.get(f"/api/v1/questions/{qid}"))
+    assert "onerror" not in public["assets"][0]["table_html"] and "<img" not in public["assets"][0]["table_html"]
+
+    _data(await _act(team.admin.api, qid, "withdraw", "replace the table"))
+    detail = _data(await team.cm.api.get(f"/api/v1/admin/questions/{qid}"))
+    asset_id = detail["assets"][0]["id"]
+    _data(
+        await team.cm.api.post(
+            f"/api/v1/admin/questions/{qid}/assets/{asset_id}/delete", {"version": detail["version"]}
+        )
+    )
+    detail = _data(await team.cm.api.get(f"/api/v1/admin/questions/{qid}"))
+    assert detail["assets"] == [] and detail["publication_status"] == "DRAFT"

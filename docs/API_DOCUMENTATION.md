@@ -128,7 +128,9 @@ Shapes are abbreviated: `{}` fields list only the important members; full schema
 | POST | `/admin/questions/{id}/publish` | AD, SA | **Built (M2).** APPROVED → PUBLISHED. 409 `rights_not_cleared` unless the question has source links and every linked source (and the key's source) passes the same test as the public read filter; 409 `classification_unreviewed` while any topic is a suggestion. Locks the version |
 | POST | `/admin/questions/{id}/withdraw` | AD, SA | **Built (M2).** PUBLISHED → WITHDRAWN with a reason; hidden from public at once |
 | POST | `/admin/questions/bulk` | CM | Bulk status changes with per-item results; max 200 items |
-| POST | `/admin/assets` | CM | Upload diagram/image (same upload safety as documents) → asset id |
+| POST | `/admin/questions/{id}/tables` | CM, AD, SA | **Built (M2).** `{version, table_html, alt_text_en, alt_text_hi?, source_id?}`; HTML cleaned to a table-only allow-list (422 `invalid_table` if not exactly one table). A content change: refused on a PUBLISHED question (409 `withdraw_first`) and sends the question back to DRAFT. Public reads clean tables again |
+| POST | `/admin/questions/{id}/assets/{asset_id}/delete` | CM, AD, SA | **Built (M2).** `{version}`; same rules as adding |
+| POST | `/admin/assets` | CM | Upload diagram/image (same upload safety as documents) → asset id. **Moved to M3** with the upload pipeline |
 
 ### question-sources, rights
 
