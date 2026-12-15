@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 // Every form posts and uses SubmitButton: a submit that beats hydration must never become a GET that puts the
-// fields (passwords included) in the URL, history and server logs.
+// fields (passwords included) in the URL, history and server logs. The single exception is FilterForm
+// (components/filter-form.tsx): public search and filter forms that must work before hydration. Files that use it
+// may hold no password or email field, and its plain submit button lives only in that component.
+const FILTER_FORM = join("components", "filter-form.tsx");
 const SRC = join(__dirname, "..", "..");
 
 function sources(dir: string): string[] {
@@ -24,12 +27,25 @@ describe("forms", () => {
     "%s: every <form> posts",
     (_p, s) => {
       const tags = s.match(/<form\b[^>]*>/g) ?? [];
-      for (const tag of tags) expect(tag).toContain('method="post"');
+      for (const tag of tags) {
+        if (tag.includes('method="get"')) expect(tag).toContain("data-filter-form");
+        else expect(tag).toContain('method="post"');
+      }
     },
   );
 
-  it("no plain submit buttons", () => {
-    const offenders = files.filter(({ s }) => /type="submit"/.test(s)).map(({ p }) => p.slice(SRC.length));
+  it("no plain submit buttons outside the filter form component", () => {
+    const offenders = files
+      .filter(({ p, s }) => /type="submit"/.test(s) && !p.endsWith(FILTER_FORM))
+      .map(({ p }) => p.slice(SRC.length));
     expect(offenders).toEqual([]);
+  });
+
+  it("GET forms appear only through FilterForm and never next to personal or secret fields", () => {
+    const getForms = files.filter(({ s }) => /method="get"/.test(s)).map(({ p }) => p.slice(SRC.length));
+    expect(getForms).toEqual([`${sep}${FILTER_FORM}`]);
+    for (const { p, s } of files.filter(({ s }) => s.includes("<FilterForm"))) {
+      expect(s, p).not.toMatch(/type="(password|email)"|autoComplete="(current-|new-)?password"/);
+    }
   });
 });

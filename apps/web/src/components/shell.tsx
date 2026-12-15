@@ -64,7 +64,11 @@ function NavLink({ href, label }: { href: string; label: string }) {
 
 function useNavItems(): { href: string; key: MessageKey }[] {
   const { data: me } = useMe();
-  const items: { href: string; key: MessageKey }[] = [{ href: "/", key: "nav.home" }];
+  const items: { href: string; key: MessageKey }[] = [
+    { href: "/", key: "nav.home" },
+    { href: "/exams", key: "nav.exams" },
+    { href: "/questions", key: "nav.questions" },
+  ];
   if (me) items.push({ href: "/dashboard", key: "nav.dashboard" });
   if (hasRole(me, "GUARDIAN")) items.push({ href: "/guardian", key: "nav.guardian" });
   if (hasRole(me, "ADMIN", "SUPER_ADMIN")) items.push({ href: "/admin", key: "nav.admin" });

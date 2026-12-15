@@ -102,6 +102,37 @@ const SOURCE_KIND: Record<string, string> = {
   OTHER: "Other source",
 };
 
+const SUPPORT_LEVEL: Record<string, string> = {
+  CATALOGUE_ONLY: "Exam details only",
+  PARTIAL: "Some verified questions",
+  FULL: "Full verified coverage",
+};
+
+// Coverage statuses (spec E2): computed from verified records, never estimated.
+const COVERAGE: Record<string, string> = {
+  NOT_AVAILABLE: "No usable official paper",
+  NOT_YET_IMPORTED: "Not imported yet",
+  EXTRACTION_FAILED: "Import failed",
+  UNDER_REVIEW: "Under review",
+  PARTIALLY_AVAILABLE: "Partly verified",
+  VERIFIED: "Fully verified",
+};
+
+const KEY_KIND: Record<string, string> = {
+  OFFICIAL_PROVISIONAL: "Official provisional key",
+  OFFICIAL_FINAL: "Official final key",
+  LICENSED: "Licensed key",
+  EXPERT: "Expert key",
+};
+
+const RESULT: Record<string, string> = {
+  CORRECT: "Correct",
+  PARTIAL: "Partly correct",
+  WRONG: "Not correct",
+  UNATTEMPTED: "Not answered",
+  NEEDS_REVIEW: "Needs a human to mark",
+};
+
 function readable(code: string): string {
   const words = code.replaceAll("_", " ").toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -120,3 +151,7 @@ export const requestStatusLabel = lookup(DSR_STATUS);
 export const originLabel = lookup(ORIGIN);
 export const questionTypeLabel = lookup(QUESTION_TYPE);
 export const sourceKindLabel = lookup(SOURCE_KIND);
+export const supportLevelLabel = lookup(SUPPORT_LEVEL);
+export const coverageLabel = lookup(COVERAGE);
+export const keyKindLabel = lookup(KEY_KIND);
+export const resultLabel = lookup(RESULT);
