@@ -150,8 +150,7 @@ async def invite_guardian(
         template_key="guardian_invite",
         data={"link": f"{settings.public_base_url}/guardian/consent/{token}", "child_initial": child.display_name[:1]},
     )
-    await db.commit()
-    return guardian, token
+    return guardian, token  # the caller commits (with its idempotency record)
 
 
 async def guardian_by_token(db: AsyncSession, token: str, *, lock: bool = False) -> Guardian:
@@ -370,5 +369,4 @@ async def create_privacy_request(
         entity_id=dsr.id,
         after={"request_type": request_type},
     )
-    await db.commit()
-    return dsr
+    return dsr  # the caller commits (with its idempotency record)

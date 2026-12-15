@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
@@ -29,7 +29,7 @@ from examverse_api.identity.schemas import (
     SessionOut,
     UserOut,
 )
-from examverse_api.platform import audit
+from examverse_api.platform import audit, idempotency
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -180,14 +180,20 @@ async def revoke_other_sessions(data: ReauthIn, principal: Active, db: SessionDe
 )
 async def create_privacy_request(
     data: PrivacyRequestIn, principal: PrivacyUser, request: Request, db: SessionDep
-) -> Envelope[PrivacyRequestOut]:
+) -> Envelope[PrivacyRequestOut] | Response:
+    claim = await idempotency.begin(db, request, scope=f"user:{principal.user_id}", payload=data)
+    if isinstance(claim, Response):
+        return claim
     user = (await db.execute(select(User).where(User.id == principal.user_id))).scalar_one()
     dsr = await consent.create_privacy_request(db, user, data.request_type, data.details)
-    return ok(
+    out = ok(
         PrivacyRequestOut(
             id=dsr.id, request_type=dsr.request_type, status=dsr.status, due_at=dsr.due_at, created_at=dsr.created_at
         )
     )
+    await idempotency.complete(db, claim, 201, out)
+    await db.commit()
+    return out
 
 
 @router.get("/me/privacy-requests", response_model=Envelope[list[PrivacyRequestOut]])

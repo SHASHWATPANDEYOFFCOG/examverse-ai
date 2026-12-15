@@ -136,11 +136,13 @@ async def test_migration_down_and_up_again(pg: TestDatabase) -> None:
         await conn.close()
     other = TestDatabase(pg.host, pg.port, name, pg.admin_url)
     try:
+        head = run_alembic(other, "heads").stdout.split()[0]
         run_alembic(other, "upgrade", "head")
-        run_alembic(other, "downgrade", "base")
+        run_alembic(other, "downgrade", "-1")  # the newest migration on its own
         run_alembic(other, "upgrade", "head")
-        out = run_alembic(other, "current")
-        assert "0001" in out.stdout
+        run_alembic(other, "downgrade", "base")  # then every migration
+        run_alembic(other, "upgrade", "head")
+        assert run_alembic(other, "current").stdout.split()[0] == head
     finally:
         conn = await asyncpg.connect(pg.admin_url)
         try:

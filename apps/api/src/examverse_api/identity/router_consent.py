@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import or_, select
 
 from examverse_api.core.config import get_settings
@@ -30,6 +30,7 @@ from examverse_api.identity.schemas import (
     WithdrawOut,
 )
 from examverse_api.identity.service import current_notice
+from examverse_api.platform import idempotency
 
 router = APIRouter(prefix="/consent", tags=["consent"])
 
@@ -77,14 +78,20 @@ async def _user(db: SessionDep, principal: Principal) -> User:
 )
 async def invite(
     data: GuardianInviteIn, principal: PendingMinor, request: Request, db: SessionDep
-) -> Envelope[GuardianInviteOut]:
+) -> Envelope[GuardianInviteOut] | Response:
+    claim = await idempotency.begin(db, request, scope=f"user:{principal.user_id}", payload=data)
+    if isinstance(claim, Response):
+        return claim
     child = await _user(db, principal)
     g, _ = await consent.invite_guardian(
         db, get_settings(), request.app.state.mailer, child, data.contact_email, data.relationship
     )
     if g.invite_expires_at is None:
         raise RuntimeError("g.invite_expires_at unexpectedly missing")
-    return ok(GuardianInviteOut(guardian_id=g.id, status=g.status, expires_at=g.invite_expires_at))
+    out = ok(GuardianInviteOut(guardian_id=g.id, status=g.status, expires_at=g.invite_expires_at))
+    await idempotency.complete(db, claim, 201, out)
+    await db.commit()
+    return out
 
 
 @router.get("/guardian/children", response_model=Envelope[list[ChildOut]])

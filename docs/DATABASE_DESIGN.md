@@ -33,6 +33,11 @@ listed in §12, and must match this document (or this document is updated in the
 | `app_exam` | `exam` pool | SELECT on mock snapshots, question versions, options, answers, assets; DML on `attempts.*`; INSERT on `platform.audit_logs`, `platform.outbox_events`; EXECUTE on `rights.question_is_displayable(uuid)` (SECURITY DEFINER, read-only) for delivery-time rights re-checks. Nothing else |
 | `app_readonly_analytics` | Analytics snapshot jobs | SELECT on verified-record views |
 
+The four `app_*` roles are `NOLOGIN` group roles created by the migration. Services connect as login roles
+(`examverse_app` → `app_rw`, `examverse_exam` → `app_exam`) that the operator creates with their own passwords;
+`python -m examverse_api.ops.grants` (run by the Compose `migrate` service after Alembic) grants the group memberships
+listed in `EXAMVERSE_DB_LOGIN_GRANTS` and refuses unknown groups or malformed role names.
+
 ## 2. Identity and privacy (`identity`)
 
 ```mermaid
@@ -64,6 +69,7 @@ users (
   ui_preferences jsonb NOT NULL DEFAULT '{}',                  -- font size, density, theme; schema_version
   totp_secret_enc bytea NULL,                                  -- encrypted with app KMS key
   totp_enabled_at timestamptz NULL,
+  totp_last_step bigint NULL,                                  -- last accepted TOTP time step: a code is never accepted twice
   failed_login_count smallint NOT NULL DEFAULT 0,
   locked_until timestamptz NULL,
   last_active_at timestamptz NULL,                             -- drives inactive-account retention
@@ -97,7 +103,8 @@ user_sessions (                                                -- one row per re
   rotated_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,                             -- absolute lifetime
   idle_expires_at timestamptz NOT NULL,
-  revoked_at timestamptz NULL, revoke_reason text NULL CHECK (revoke_reason IN ('LOGOUT','REUSE_DETECTED','ADMIN','PASSWORD_CHANGE','EXPIRED')),
+  amr jsonb NOT NULL DEFAULT '["pwd"]',                       -- authentication methods ('pwd', 'otp'); staff tools need 'otp'
+  revoked_at timestamptz NULL, revoke_reason text NULL CHECK (revoke_reason IN ('LOGOUT','USER','REUSE_DETECTED','ADMIN','PASSWORD_CHANGE','SESSION_LIMIT','EXPIRED')),
   ip_hash bytea NULL, user_agent_summary text NULL,            -- hashed IP; UA reduced to browser+OS
   created_at timestamptz NOT NULL DEFAULT now()
 )
@@ -873,6 +880,27 @@ outbox_events (id uuid PK, event_type text NOT NULL, aggregate_type text NOT NUL
 INDEX (created_at) WHERE published_at IS NULL
 ```
 
+### `platform.idempotency_keys` (migration 0002, M1)
+
+```sql
+idempotency_keys (
+  scope text NOT NULL,                       -- 'user:<uuid>'
+  route text NOT NULL,                       -- 'POST /api/v1/users/me/privacy-requests' (route template)
+  key text NOT NULL CHECK (key ~ '^[A-Za-z0-9_-]{16,64}$'),
+  request_hash bytea NOT NULL,               -- SHA-256 of the canonical JSON body
+  status_code smallint NOT NULL CHECK (status_code BETWEEN 200 AND 299),
+  response_body jsonb NOT NULL,              -- exactly what the caller already received
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,           -- created_at + 48 h
+  PRIMARY KEY (scope, route, key)
+)
+INDEX (expires_at)
+```
+
+Written in the same transaction as the write it describes. Same-key requests are serialised with a
+transaction-scoped advisory lock. Expired rows are ignored and replaced on reuse; a periodic purge job arrives with the
+workers (M3). Grants: `app_rw` and `app_exam` SELECT, INSERT, DELETE.
+
 ## 11. Database-level enforcement
 
 ### Rights (spec F2: "service layer and database policy")
@@ -945,7 +973,7 @@ and upgrade on a copy of the previous milestone's seeded schema).
 
 | Milestone | Migrations |
 | --- | --- |
-| M1 Foundation | Extensions (`pgcrypto`, `citext`, `pg_trgm`, `btree_gist`, `vector`); schemas; DB roles and grants; `identity.*`; `platform.audit_logs` (+ immutability trigger), `feature_flags`, `system_settings`, `outbox_events`, `notifications`; seed roles, privacy notice v1 (en/hi), feature flags (Gemini off) |
+| M1 Foundation | Extensions (`citext`, `pg_trgm`, `btree_gist`; `pgcrypto` not needed with PostgreSQL 18's native `uuidv7()`; `vector` moves to M4 because the Windows development PostgreSQL has no pgvector and nothing uses it before embeddings); schemas; DB roles and grants; `identity.*`; `platform.audit_logs` (+ immutability trigger), `feature_flags`, `system_settings`, `outbox_events`, `notifications`, `idempotency_keys` (0002); seed roles, privacy notice v1 (en/hi), feature flags (Gemini off) |
 | M2 Catalogue and bank | `catalogue.*`, `syllabus.*`, `questions.*`, `rights.question_sources`, `content_attributions`; `solutions.question_explanations`, `question_solution_versions`; `workspace.student_bookmarks`, `student_notes`; RLS policies, `v_public_questions`, `source_allows_public`; demo seed (all `is_demo = true`) |
 | M3 Ingestion and rights | `documents.*`; `rights.content_licenses`, `content_permissions`, `book_licenses`, `copyright_complaints`, `takedown_requests`, `content_review_history`; `solutions.answer_key_versions`; `review.review_queue`; `questions.question_provenance` FKs to documents |
 | M4 AI and similarity | `ai.*`; FK `questions.question_topics.classification_id → ai.ai_classifications` (added `NOT VALID`, then validated); `similarity.question_embeddings` (HNSW), `question_minhash`, `question_similarities`; `documents.document_question_matches` |

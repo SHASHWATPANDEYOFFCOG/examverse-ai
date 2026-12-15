@@ -257,10 +257,12 @@ class FlagOut(BaseModel):
     description: str | None
     protected: bool
     updated_at: datetime
+    version: int
 
 
 class FlagPatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    version: int  # the version the change is based on (optimistic concurrency)
     enabled: bool
     reason: Annotated[str, Field(min_length=3, max_length=500)]
     legal_review_ref: Annotated[str | None, Field(max_length=200)] = None
@@ -273,6 +275,7 @@ def _flag_out(f: FeatureFlag) -> FlagOut:
         description=f.description,
         protected=f.key in PROTECTED_FLAGS,
         updated_at=f.updated_at,
+        version=f.version,
     )
 
 
@@ -296,6 +299,8 @@ async def patch_flag(key: str, data: FlagPatchIn, principal: AdminUser, db: Sess
                 "legal_review_required",
                 errors=[{"field": "legal_review_ref", "message": "Enabling this needs a legal review reference."}],
             )
+    if f.version != data.version:
+        raise Problem(409, "version_conflict", "This flag changed since you loaded it. Reload and try again.")
     before = f.enabled
     f.enabled = data.enabled
     f.version += 1

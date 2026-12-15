@@ -77,13 +77,30 @@ async def test_gemini_flag_needs_super_admin_and_legal_reference(make_client: An
     ad = await staff(make_client, owner_engine, "ADMIN")
     sa = await staff(make_client, owner_engine, "SUPER_ADMIN")
     url = "/api/v1/admin/feature-flags/ai.provider.gemini.enabled"
-    r = await ad.api.patch(url, {"enabled": True, "reason": "try", "legal_review_ref": "LR-1"})
+    r = await ad.api.patch(url, {"version": 1, "enabled": True, "reason": "try", "legal_review_ref": "LR-1"})
     assert r.status_code == 403
-    r = await sa.api.patch(url, {"enabled": True, "reason": "try"})
+    r = await sa.api.patch(url, {"version": 1, "enabled": True, "reason": "try"})
     assert r.status_code == 422 and problem_code(r) == "legal_review_required"
     flags = (await sa.api.get("/api/v1/admin/feature-flags")).json()["data"]
     gemini = next(f for f in flags if f["key"] == "ai.provider.gemini.enabled")
     assert gemini["enabled"] is False and gemini["protected"] is True
+
+
+async def test_flag_change_based_on_a_stale_version_is_refused(make_client: Any, owner_engine: AsyncEngine) -> None:
+    ad = await staff(make_client, owner_engine, "ADMIN")
+    key = "analytics.public_exam.enabled"
+    url = f"/api/v1/admin/feature-flags/{key}"
+    flag = next(f for f in (await ad.api.get("/api/v1/admin/feature-flags")).json()["data"] if f["key"] == key)
+    version = flag["version"]
+    r = await ad.api.patch(url, {"version": version, "enabled": True, "reason": "first change"})
+    assert r.status_code == 200 and r.json()["data"]["version"] == version + 1
+    # A second admin who loaded the flag before that change must not silently overwrite it.
+    r = await ad.api.patch(url, {"version": version, "enabled": False, "reason": "stale change"})
+    assert r.status_code == 409 and problem_code(r) == "version_conflict"
+    flag = next(f for f in (await ad.api.get("/api/v1/admin/feature-flags")).json()["data"] if f["key"] == key)
+    assert flag["enabled"] is True
+    r = await ad.api.patch(url, {"version": version + 1, "enabled": False, "reason": "restore default"})
+    assert r.status_code == 200
 
 
 async def test_admin_user_listing_has_minimal_fields(make_client: Any, owner_engine: AsyncEngine) -> None:

@@ -994,6 +994,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
         };
         /** FlagPatchIn */
         FlagPatchIn: {
@@ -1003,6 +1005,8 @@ export interface components {
             legal_review_ref?: string | null;
             /** Reason */
             reason: string;
+            /** Version */
+            version: number;
         };
         /** ForgotIn */
         ForgotIn: {
