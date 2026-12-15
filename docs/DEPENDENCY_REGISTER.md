@@ -58,6 +58,7 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | Fonts: Inter, Noto Sans Devanagari | — | OFL-1.1 | PASS | OFL is permissive for embedding/self-hosting; record in ADR-018 (not on the literal allow-list) |
 | @fontsource-variable/inter, @fontsource-variable/noto-sans-devanagari | 5.3.2 | OFL-1.1 (fonts), MIT (package) | PASS | Self-hosted fonts, no third-party font CDN |
 | @radix-ui/react-slot | 1.5.3 | MIT | PASS | `asChild` on Button |
+| @radix-ui/react-alert-dialog | 1.2.4 (published 2026-12-13) | MIT | PASS (checked 2026-12-15, npm + OSV: no advisories); **not used** | Evaluated for the confirmation dialog. Not installed: its scroll lock (react-remove-scroll → react-style-singleton) injects a `<style>` element that our nonce-only `style-src` blocks. The native `<dialog>` + `showModal()` is used instead (ADR-032) |
 | class-variance-authority | 0.7.1 | Apache-2.0 | PASS | Variant styling in packages/ui |
 | clsx / tailwind-merge | 2.1.1 / 3.7.3 | MIT | PASS | `cn()` helper |
 | server-only | 0.0.1 | MIT | PASS | Build error if server modules are imported client-side |
@@ -68,7 +69,7 @@ the CI licence scan (M1) fails the build on any licence not on the allow-list or
 | lightningcss (via tailwind) | 1.33.0 | MPL-2.0 | PASS (build-time, unmodified) | Allow-listed |
 | **sharp / @img/sharp-*** (optional dep of next) | 0.35.6 | Apache-2.0 **AND LGPL-3.0-or-later** (libvips binary) | NEEDS APPROVAL → **removed** | Only used by `next/image` optimisation, which ExamVerse does not use (`images.unoptimized: true`); removed with a pnpm override so it is not installed or shipped. Same reasoning as psycopg below |
 
-The npm licence gate is `pnpm licences` (`scripts/licence-scan-npm.mjs`): permissive licences pass; GPL/AGPL/SSPL/RSAL/FSL/BUSL and similar fail when they ship; anything else needs an entry with a reason in `scripts/licence-allowlist.json`.
+The npm licence gate is `pnpm licence-scan` (not `pnpm licences`, which pnpm resolves to its own built-in `licenses` command) (`scripts/licence-scan-npm.mjs`): permissive licences pass; GPL/AGPL/SSPL/RSAL/FSL/BUSL and similar fail when they ship; anything else needs an entry with a reason in `scripts/licence-allowlist.json`.
 
 ## 3. Backend and workers (PyPI)
 
@@ -142,7 +143,9 @@ The npm licence gate is `pnpm licences` (`scripts/licence-scan-npm.mjs`): permis
 | Base images: `python:3.13-slim`, `node:24-alpine`, `ghcr.io/astral-sh/uv:0.13.15` | — | PSF / MIT / MIT-Apache-2.0 (OS packages: Debian/Alpine mixes incl. GPL tools, unmodified) | PASS (checked 2026-12-15) | Docker Official Images and Astral's official uv image. Pin by digest before staging |
 | ClamAV image `clamav/clamav:1.5.5` | 1.5.5 | GPL-2.0 | APPROVED by owner (Q3, 2026-12-14) | Separate unmodified container; reached over TCP via aioclamd |
 | SeaweedFS image `chrislusf/seaweedfs:4.57` | 4.57 | Apache-2.0 | PASS | Local development S3 only |
-| gitleaks (CI secret scan) | 8.30.1 (released 2026-03-21) | MIT | PASS (checked 2026-12-15, dev tool) | Downloaded by version in CI; not shipped. The gitleaks GitHub Action is not used (needs a licence key for organisations) |
+| gitleaks (CI secret scan) | 8.30.1 (released 2026-03-21) | MIT | PASS (checked 2026-12-15, dev tool) | Downloaded by version in CI and checked against the release's SHA-256 (`GITLEAKS_SHA256` in ci.yml); not shipped. The gitleaks GitHub Action is not used (needs a licence key for organisations) |
+| pip-audit (CI vulnerability scan) | 2.10.1 (released 2026-06-10) | Apache-2.0 (PyPI classifier) | PASS (checked 2026-12-15, dev tool) | PyPA project. Run in CI with `uvx --from pip-audit==2.10.1` against `uv export --no-dev` (hash-pinned), so it never enters `uv.lock` or the image. Its own deps (CacheControl, cyclonedx-python-lib, pip-api, pip-requirements-parser, requests, rich, platformdirs, tomli) are Apache-2.0/MIT. Local run 2026-12-15: no known vulnerabilities in the 485-line production export |
+| pnpm audit (CI vulnerability scan) | built into pnpm 12.29.0 | MIT | PASS (no new dependency) | `pnpm audit --prod --audit-level high` in CI. Local run 2026-12-15: no known vulnerabilities |
 | GitHub Actions: actions/checkout, setup-node, setup-python, upload-artifact | v7.0.1 / v7.2.0 / v7.1.0 / v7.0.2 | MIT | PASS (checked 2026-12-15) | First-party only, pinned by commit SHA in `.github/workflows/ci.yml` |
 | js-yaml (transitive, via ESLint) | 4.3.3 | MIT | PASS (dev) | Used by `scripts/validate-compose.mjs`; not a direct dependency |
 | Prometheus | 3.17.0 | Apache-2.0 | PASS | |

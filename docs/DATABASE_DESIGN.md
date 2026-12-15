@@ -31,6 +31,7 @@ listed in §12, and must match this document (or this document is updated in the
 | `app_rw` | `api` (non-public paths), workers | DML on all module tables except: `platform.audit_logs` INSERT/SELECT only |
 | `app_public_ro` | Every public read path (anonymous and student browsing of the shared bank, sitemaps, public exports) | SELECT on public views only; **row-level security enforced** on base tables (§11) |
 | `app_exam` | `exam` pool | SELECT on mock snapshots, question versions, options, answers, assets; DML on `attempts.*`; INSERT on `platform.audit_logs`, `platform.outbox_events`; EXECUTE on `rights.question_is_displayable(uuid)` (SECURITY DEFINER, read-only) for delivery-time rights re-checks. Nothing else |
+| | | **Open for M5:** the audit hash chain reads the previous row's hash before each insert, which needs SELECT on `platform.audit_logs`. Options: give `app_exam` SELECT on the hash column only, or have the exam path append through a SECURITY DEFINER function. Decide in M5, with an ADR, before attempts write audit rows |
 | `app_readonly_analytics` | Analytics snapshot jobs | SELECT on verified-record views |
 
 The four `app_*` roles are `NOLOGIN` group roles created by the migration. Services connect as login roles

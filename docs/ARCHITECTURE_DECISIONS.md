@@ -269,3 +269,106 @@ development/test) lets many test accounts register from one IP.
   filtered by route; revisit the size in M7.
 **Tests.** `tests/e2e/specs/pwa.spec.ts`: both tests fail against a mutated worker (API cached, no fallback).
 
+
+## ADR-032 Confirmation dialogs use the native `<dialog>`, not Radix AlertDialog
+**Status:** Accepted (M1)
+**Context.** The design review (H1) required a confirmation step before suspending, changing roles, withdrawing
+consent and requesting erasure. `@radix-ui/react-alert-dialog` 1.2.4 passed the licence check. Once installed,
+though, its scroll lock (`react-remove-scroll` → `react-style-singleton`) injects a `<style>` element at run time.
+The nonce-only `style-src` in `proxy.ts` blocks that element, and adding `'unsafe-inline'` is not acceptable.
+**Decision.**
+- `packages/ui/src/confirm-dialog.tsx` wraps `<dialog role="alertdialog">` opened with `showModal()`. The browser
+  provides the inert background, the focus trap, Escape and the return of focus to the opener.
+- The dialog cannot be closed while a change is pending. Its confirm button stays disabled, with the reason given as
+  text, until the dialog's inputs are valid.
+- Radix was removed again, and the lockfile is back to its earlier state. The dependency register records why.
+**Tests.**
+- `packages/ui/src/__tests__/confirm-dialog.test.tsx` covers labelling, the blocked reason, pending and axe.
+- E2E covers Escape, focus return, and Cancel, at every width on the guardian page and at 1280 px in admin:
+  `admin.spec.ts`, `auth.spec.ts` (erasure) and `minor-guardian.spec.ts` (withdrawal).
+
+## ADR-033 Refresh-token reuse: one generation, with a 20-second grace for concurrent tabs
+**Status:** Accepted (M1)
+**Context.** Two tabs refreshing at the same moment both present the same refresh token. Strict reuse detection
+revoked the whole session family and signed the user out. The spec auditor flagged this.
+**Decision.**
+- If the previous generation of a refresh token is presented within 20 s of its rotation (`REFRESH_GRACE`), the
+  server issues a new access token only. It sets no new refresh cookie and does not rotate again.
+- Outside the grace window, reuse revokes the session family as before.
+- Older generations are not tracked yet, and the user is not alerted about reuse. Both are follow-ups.
+**Tests.** `test_concurrent_refresh_from_two_tabs_keeps_the_session`, and
+`test_refresh_token_reuse_revokes_the_family` with the rotation backdated 30 s.
+
+## ADR-034 Account-lockout responses are indistinguishable from a wrong password
+**Status:** Accepted (M1)
+**Context.** A locked account used to answer 429 `too_many_attempts` even when the password was right. That told an
+attacker the email was registered. Registration and forgot-password had similar timing and status tells.
+**Decision.**
+- Login always verifies the password. A locked account returns the same 401 `invalid_credentials` body as a wrong
+  password or an unknown email. That message says sign-in may be paused and suggests waiting or resetting the
+  password.
+- Registering an existing email still hashes a password, so it takes the same time.
+- Forgot-password answers the same when the mail provider is down. The failure is logged.
+**Trade-off.** Lockout keyed on the account alone lets anyone lock a known account for 15 minutes. Keying on
+account plus IP, with an unlock-by-email link, is a follow-up.
+**Tests.** `test_lockout_*`, `test_register_does_the_same_work_for_an_existing_email`,
+`test_forgot_password_answers_the_same_without_a_mail_provider`.
+
+## ADR-035 Deployed environments fail closed at start-up
+**Status:** Accepted (M1)
+**Context.** `EXAMVERSE_ENVIRONMENT` defaulted to `development`. A deployment that forgot to set it would expose the
+dev mailbox route and run with development settings (security review H1).
+**Decision.**
+- `environment` is required and has no default. The API Dockerfile sets `production`.
+- Any environment that is not dev-like is validated at start-up, and the process refuses to start if any of these
+  fails:
+  - debug is off;
+  - cookies are Secure;
+  - origins and the public base URL use https;
+  - the signing key id is not the dev key;
+  - Valkey is configured;
+  - the breached-password check is on;
+  - 32-byte HMAC and data keys are set;
+  - the rate-limit multiplier is 1;
+  - dev routes are off.
+- Dev routes also need `EXAMVERSE_ENABLE_DEV_ROUTES=true` in a dev-like environment.
+- `/health/deps` is served by the API app only, not the exam app.
+- The Dockerfile runs uvicorn with `--no-access-log`, because the app logs requests itself, by route template
+  (ADR-030).
+**Tests.**
+- `test_deployed_settings_guards[staging|production]` (11 cases each) and `test_environment_has_no_default`.
+- `test_dev_routes_need_the_explicit_opt_in`.
+- `scripts/validate-compose.mjs` checks the Dockerfile flags and that compose healthchecks hit real routes.
+
+## ADR-036 Staff account changes need the password, the current version and a protected-target check
+**Status:** Accepted (M1)
+**Context.** The security review found three gaps:
+- M4: TOTP setup needed no re-authentication, and a lost authenticator had no recovery path.
+- M5: an ADMIN could change a SUPER_ADMIN's roles.
+- Admin changes had no optimistic concurrency.
+**Decision.**
+- Role changes, suspension and the new `POST /admin/users/{id}/totp-reset` carry `{password, version}`. The
+  password is re-verified, and these calls are rate-limited (10 per 10 minutes).
+- The target row is locked. A stale version returns 409 `version_conflict`.
+- Only a SUPER_ADMIN may act on a SUPER_ADMIN or ADMIN account.
+- The last-SUPER_ADMIN guard locks every active SUPER_ADMIN grant before it counts them.
+- `POST /auth/totp/setup` needs the password.
+- A TOTP reset clears the secret, ends the target's sessions and is audited. Recovery codes are a follow-up.
+- Every signed-in request also counts against a per-user limit (600 per 5 minutes, configurable).
+**Tests.**
+- `test_admin_cannot_touch_a_super_admin_account`, `test_admin_changes_need_password_and_current_version`,
+  `test_totp_setup_needs_the_password`, `test_admin_resets_a_lost_authenticator`.
+- `test_signed_in_requests_are_limited_per_user`.
+- The pinned role table `EXPECTED_ROLES` in `test_authorization.py`.
+
+## ADR-037 Forms submit only after hydration
+**Status:** Accepted (M1)
+**Context.** In E2E at 768 px, a click on "Sign in" before React hydrated made the browser submit the form natively
+with GET. The email and password ended up in the URL, and so in history and server logs.
+**Decision.**
+- Every `<form>` declares `method="post"`.
+- Every submit control is `SubmitButton`, which stays disabled until hydration (`useSyncExternalStore`).
+- A guard test fails the build if a form lacks `method="post"` or if a `type="submit"` appears in `apps/web/src`.
+**Tests.**
+- `apps/web/src/lib/__tests__/forms.test.ts` and `packages/ui/src/__tests__/submit-button.test.tsx`.
+- E2E "credentials typed before the page finishes loading are used when signing in".

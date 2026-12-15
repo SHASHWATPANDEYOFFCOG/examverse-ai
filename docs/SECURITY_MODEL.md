@@ -75,16 +75,24 @@ egress) · TB5 third-party AI (content only, no personal data).
 - Argon2id (argon2-cffi) parameters chosen by benchmark in M1 to take ~250 ms on production hardware (start: memory
   64 MiB, time cost 3, parallelism 1); rehash on login when parameters change (v5.0.0-11.4.2).
 - Passwords: ≥ 8 characters, up to 128, any characters, no composition rules, breached-password check (v5.0.0-6.2.12).
-- TOTP required for SUPER_ADMIN and ADMIN at every login; optional for other staff; 10 single-use recovery codes
-  stored hashed.
+- TOTP required for SUPER_ADMIN and ADMIN at every login; optional for other staff. Setting it up needs the password
+  again (ADR-036).
+- **Recovery (as built in M1):** a lost authenticator is reset by a SUPER_ADMIN, or an ADMIN for non-admin accounts,
+  through `POST /admin/users/{id}/totp-reset`. The reset needs the acting admin's password and a reason, ends the
+  target's sessions and is audited. **Not built yet:** 10 single-use recovery codes stored hashed (follow-up).
+- Lockout: after repeated failures the account is paused for 15 min. The response is the same 401 as a wrong password
+  or an unknown email (ADR-034), so it does not reveal that the account exists. **Known gap:** anyone can lock a known
+  account; keying on account plus IP is a follow-up.
 - Email verification and password reset tokens: 256-bit random, stored as SHA-256, single use, 30–60 min expiry.
 
 ### Sessions and tokens (v5.0.0-7.x, v5.0.0-9.x)
 
 - Access token: JWT ES256, 10 min, claims `sub`, `sid`, `roles`, `age_band`, `iat`, `exp`, `iss`, `aud`, `typ=access`,
   key id; validated with an algorithm allow-list.
-- Refresh token: opaque 256-bit, stored hashed in `user_sessions`, rotated on every use; reuse of a previous token
-  revokes the whole family and alerts the user.
+- Refresh token: opaque 256-bit, stored hashed in `user_sessions`, rotated on every use. Reuse of the previous token
+  more than 20 s after rotation revokes the whole family. Within 20 s (two tabs refreshing together) it earns an access
+  token only (ADR-033). **Not built yet:** detection of generations older than the previous one, and a user alert on
+  reuse (follow-ups).
 - Staff sessions: idle 30 min / absolute 12 h. Student sessions: idle 7 days / absolute 30 days.
 - Attempt write token: separate opaque token per attempt and device, rotated on takeover.
 
@@ -94,7 +102,11 @@ egress) · TB5 third-party AI (content only, no personal data).
   fails if any route lacks an explicit `public`, `authenticated(roles=...)` or `staff(roles=...)` marker).
 - Object-level checks live in service methods, not routers; queries for private objects always include the owner
   predicate.
-- Public routes use the `app_public_ro` pool (RLS).
+- Public data routes will use the `app_public_ro` pool (RLS) from M2, when the first public content routes exist. In M1
+  every route uses the API pool (`app_rw`); the exam app uses `app_exam`.
+- Rate limits: per IP and per account on auth routes, plus a per-user limit on every signed-in request (600 per 5 min,
+  `EXAMVERSE_USER_RATE_LIMIT`). Re-authenticated staff actions allow 10 per 10 min.
+- Deployed environments refuse to start with unsafe settings (ADR-035).
 
 ### Browser security (v5.0.0-3.x)
 
