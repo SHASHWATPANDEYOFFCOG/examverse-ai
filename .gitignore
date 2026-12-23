@@ -14,6 +14,7 @@ coverage/
 .turbo/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 .mypy_cache/
 .pytest_cache/
@@ -25,3 +26,6 @@ test-results/
 .qodo/
 .DS_Store
 Thumbs.db
+
+# Next.js
+tsconfig.tsbuildinfo

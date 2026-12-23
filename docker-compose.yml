@@ -1,0 +1,52 @@
+# Full stack: PostgreSQL, API, worker and web app.
+#   docker compose up --build
+#   docker compose run --rm api alembic upgrade head
+#   docker compose run --rm api examverse-seed
+# Then open http://localhost:3000 (API docs at http://localhost:8000/api/docs).
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql+asyncpg://examverse:examverse_dev_only@db:5432/examverse
+  JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me-0123456789}
+  AI_PROVIDER: ${AI_PROVIDER:-local}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: examverse
+      POSTGRES_PASSWORD: examverse_dev_only
+      POSTGRES_DB: examverse
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U examverse -d examverse"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    environment: *api-env
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker:
+    build: ./apps/api
+    command: ["examverse-worker"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./apps/web
+      args: { EXAMVERSE_API_URL: "http://api:8000" }
+    environment:
+      EXAMVERSE_API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
