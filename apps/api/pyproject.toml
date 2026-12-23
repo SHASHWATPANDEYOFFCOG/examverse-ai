@@ -1,0 +1,59 @@
+[project]
+name = "examverse"
+version = "1.0.0"
+description = "ExamVerse AI API: rights-aware question bank, repetition detection, server-authoritative mock exams and analytics"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.168",
+  "uvicorn[standard]>=0.58",
+  "sqlalchemy[asyncio]>=2.1",
+  "asyncpg>=0.32",
+  "alembic>=1.20",
+  "pydantic[email]>=2.14",
+  "pydantic-settings>=2.16",
+  "argon2-cffi>=25.1",
+  "pyjwt>=2.15",
+  "pypdf>=7.4",
+  "python-multipart>=0.0.20",
+  "anthropic>=2.25",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2", "pytest-asyncio>=1.5", "httpx>=0.29", "ruff>=0.17", "mypy>=2.5"]
+
+[project.scripts]
+examverse-worker = "examverse.worker:main"
+examverse-seed = "examverse.seed:main"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101", "B008", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S107", "E501"]
+"src/examverse/seed_data.py" = ["E501"]
+"migrations/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src"]
