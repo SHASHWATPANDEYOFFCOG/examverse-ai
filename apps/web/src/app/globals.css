@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/*
+ * ExamVerse design tokens: a calm institutional palette for long study
+ * sessions. Every text/background pair used below meets WCAG 2.2 AA; state is
+ * always carried by text or shape as well as colour.
+ */
+@theme {
+  --color-primary: #17365d;
+  --color-primary-deep: #102943;
+  --color-primary-soft: #e3eaf3;
+  --color-page: #f5f3ed;
+  --color-content: #ffffff;
+  --color-accent: #d99a36;
+  --color-accent-soft: #f8ecd6;
+  --color-accent-ink: #8a5a12;
+  --color-success: #287653;
+  --color-success-soft: #e2f0e8;
+  --color-soft: #e7edf2;
+  --color-line: #d9dfe6;
+  --color-ink: #263445;
+  --color-muted: #586679;
+  --color-error: #b64242;
+  --color-error-soft: #f7e3e3;
+  --color-warning: #c28a2d;
+  --color-warning-ink: #85591a;
+  --color-warning-soft: #f7ecd8;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+.prose-q {
+  font-size: 1.125rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prose-q code,
+.prose-q pre {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+
+.measure {
+  max-width: 70ch;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-soft) 25%, #f1f4f7 50%, var(--color-soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
